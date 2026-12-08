@@ -1,20 +1,22 @@
 {
-  "id": "texypad",
-  "name": "Texypad",
+  "id": "texdillopad",
+  "name": "Texdillo Pad",
   "description": "A focused LaTeX and BibTeX editor.",
   "component_kind": "editor",
   "extensions": [
     ".tex",
+    ".sty",
+    ".cls",
     ".bib"
   ],
   "portable_command": [
     "main.py"
   ],
-  "icon": "texypad/assets/icons/texypad.png",
-  "version": "0.0.4",
+  "icon": "texdillopad/assets/icons/texdillopad.png",
+  "version": "0.1.0",
   "publisher": "brunonlinespace",
-  "repository": "https://github.com/brunonlinespace/texypad",
-  "desktop_id": "io.github.brunonlinespace.texypad",
+  "repository": "https://github.com/brunonlinespace/texdillopad",
+  "desktop_id": "io.github.brunonlinespace.TexdilloPad",
   "tagline": "Friendly. Fast. Focused.",
   "publisher_id": "brunonlinespace",
   "capabilities": {

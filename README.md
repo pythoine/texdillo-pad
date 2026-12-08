@@ -1,33 +1,33 @@
 <p align="center">
-  <a href="https://github.com/brunonlinespace/texypad">
+  <a href="https://github.com/brunonlinespace/texdillopad">
     <img
-      src="texypad/assets/icons/texypad.png"
-      alt="Texypad"
+      src="texdillopad/assets/icons/texdillopad.png"
+      alt="Texdillo Pad"
       width="256"
     >
   </a>
 </p>
 
-# Texypad
+# Texdillo Pad
 
 **Friendly. Fast. Focused.**
 
-Texypad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
+Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.0.4**
+Current release: **0.1.0**
 
-Repository: <https://github.com/brunonlinespace/texypad>
+Repository: <https://github.com/brunonlinespace/texdillopad>
 
 > [!IMPORTANT]
-> **Texypad is still early-stage software and has not yet been extensively tested.**
+> **Texdillo Pad is still early-stage software and has not yet been extensively tested.**
 >
-> Version 0.0.4 passes the project's included static, unit and GUI smoke checks, but it has not yet been exercised broadly across the full range of real-world LaTeX classes, packages, bibliography setups, TeX distributions, document sizes, desktop environments, or operating-system configurations. Expect rough edges and compatibility gaps. Keep backups of important documents and, for now, treat Texypad as a developing editor rather than a proven production LaTeX environment.
+> Version 0.1.0 includes automated source checks and unit tests, plus bundled off-screen Qt interface regression tests. **Live GUI, touchscreen, desktop-integration and centrally produced package validation still require testing on the target system.** Texdillo Pad has not yet been exercised broadly across the full range of real-world LaTeX classes, packages, bibliography setups, TeX distributions, document sizes, desktop environments or operating-system configurations. Expect rough edges and compatibility gaps. Keep backups of important documents and, for now, treat Texdillo Pad as a developing editor rather than a proven production LaTeX environment.
 
-## What Texypad is
+## What Texdillo Pad is
 
-Texypad is intended to sit between a plain source editor and a full LaTeX IDE.
+Texdillo Pad is intended to sit between a plain source editor and a full LaTeX IDE.
 
-It edits ordinary `.tex`, `.sty`, `.cls` and `.bib` files directly and does not introduce a private document format. For `.tex` documents, Texypad can compile the current source using a TeX engine installed on the host system and display the generated PDF beside the source editor.
+It edits ordinary `.tex`, `.sty`, `.cls` and `.bib` files directly and does not introduce a private document format. For `.tex` documents, Texdillo Pad can compile the current source using a TeX engine installed on the host system and display the generated PDF beside the source editor.
 
 The default workspace is dual-sided:
 
@@ -37,7 +37,7 @@ Source editor  |  Print view
 
 The workspace can also be switched to **Source Only** or **Print View Only**.
 
-Texypad deliberately relies on the user's existing TeX toolchain. It does **not** bundle TeX Live, MiKTeX, MacTeX, LaTeX packages, Biber or BibTeX.
+Texdillo Pad deliberately relies on the user's existing TeX toolchain. It does **not** bundle TeX Live, MiKTeX, MacTeX, LaTeX packages, Biber or BibTeX.
 
 ## Highlights
 
@@ -48,25 +48,31 @@ Texypad deliberately relies on the user's existing TeX toolchain. It does **not*
 - Quick single-pass Compile and a fuller multi-pass build workflow.
 - Automatic **Biber** or **BibTeX** stage during Full Build when the generated control files require one and the corresponding host tool is available.
 - LaTeX/BibTeX syntax highlighting and line numbers.
-- Find, Replace, Go To Line, Toggle Comment and Duplicate Line / Selection.
+- Find, Replace, Replace All, Go To Line, Toggle Comment and Duplicate Line / Selection.
 - Direct insertion helpers for sections, emphasis, maths, lists, figures, tables, citations, references and labels.
 - Searchable **Command Library** with **55 built-in entries** across document setup, structure, text, maths, lists, floats/tables, references/links, layout and BibTeX.
 - Persistent Library **Favourites** and user-defined custom commands/snippets.
 - Custom snippets can use `[[selection]]` and `[[cursor]]` markers.
-- Portable `.texypadcommands` Library import/export.
+- Portable `.texdillopadcommands` Library import/export.
 - Command Library placement as **Left Sidebar**, **Right Sidebar**, or **Floating Only**.
 - Optional **Document Outline** for LaTeX section navigation.
 - Compiler diagnostics with bounded captured output.
 - PDF Fit Width, Fit Page, 100%, zoom controls, continuous-page view and printing.
 - Export of the latest successfully compiled PDF.
 - **122 packaged command icons**: 61 light-theme variants and 61 dark-theme variants.
-- Touch-aware horizontally pannable Ribbon.
+- **Single-row tabbed Ribbon** with horizontal overflow scrolling, mouse-wheel forwarding and touch panning.
+- Persistent **AppMenu Only** mode hides the Ribbon completely while retaining the native application menu.
 - Native application menu retained for desktop/global-menu integration, including KDE Plasma.
+- Multi-window preference persistence now merges changed fields safely instead of rewriting stale full-window snapshots.
+- Command Library imports are transactional at the 200-command limit and report duplicates/conflicts truthfully.
+- Saving a previously-backed file that disappeared from disk now requires an explicit **Save Version As… / Recreate Original / Cancel** decision.
 - Pad-family About dialog, title-bar conventions and application identity.
 
 ## Interface
 
-Texypad provides both a native application menu and a Ribbon built from the same shared actions.
+Texdillo Pad provides both a native application menu and a Ribbon built from the same shared actions. The Ribbon keeps its File/Home/Insert/View/Help tabs, but each tab now presents one horizontal command row; when commands exceed the available width, the page scrolls horizontally.
+
+Use **View → Toolbar → Ribbon Toolbar / AppMenu Only** to choose the command surface. **AppMenu Only** hides the Ribbon completely and leaves the native menu available, including KDE Plasma global-menu export. The selection is remembered between launches.
 
 The application menu is:
 
@@ -107,6 +113,9 @@ Editing commands include:
 
 ### Build
 
+The native **Build → TeX Engine** submenu provides **pdfLaTeX**, **XeLaTeX** and **LuaLaTeX** choices. It is synchronised with the Ribbon engine selector, so compiler selection remains available in AppMenu Only mode.
+
+
 - **Compile** — one LaTeX pass
 - **Full Build** — LaTeX pass 1, optional Biber/BibTeX, then LaTeX passes 2 and 3
 - **Stop Compile**
@@ -115,7 +124,7 @@ Editing commands include:
 
 ### Insert
 
-Texypad provides direct insertion commands for common LaTeX structures, including:
+Texdillo Pad provides direct insertion commands for common LaTeX structures, including:
 
 - Section / Subsection / Subsubsection
 - Label / Reference / Citation
@@ -155,7 +164,7 @@ Preview PDFs are built inside a private per-window temporary directory and are r
 
 ## TeX engines and compilation
 
-Texypad looks for these executables on the host `PATH`:
+Texdillo Pad looks for these executables on the host `PATH`:
 
 - `pdflatex`
 - `xelatex`
@@ -181,7 +190,7 @@ The explicit `-no-shell-escape` policy is intentional.
 3. LaTeX pass 2;
 4. LaTeX pass 3.
 
-Texypad does not attempt to install missing engines, bibliography tools or LaTeX packages.
+Texdillo Pad does not attempt to install missing engines, bibliography tools or LaTeX packages.
 
 ## Command Library
 
@@ -210,11 +219,11 @@ Users can add custom snippets with a name, category, description, source scope a
 
 `[[selection]]` is replaced with the editor's current selection. `[[cursor]]` marks the final caret position after insertion.
 
-Custom Library data and favourites are stored in Texypad's preferences. Collections can also be exported and imported as `.texypadcommands` files.
+Custom Library data and favourites are stored in Texdillo Pad's preferences. Collections can also be exported and imported as `.texdillopadcommands` files.
 
 ## PDF view and printing
 
-Texypad uses Qt PDF components for its integrated print view.
+Texdillo Pad uses Qt PDF components for its integrated print view.
 
 Available controls include:
 
@@ -230,7 +239,7 @@ Generated preview PDFs are limited to **512 MiB**.
 
 ## File handling
 
-Texypad accepts source files up to **25 MiB** with these extensions:
+Texdillo Pad accepts source files up to **25 MiB** with these extensions:
 
 ```text
 .tex
@@ -241,7 +250,7 @@ Texypad accepts source files up to **25 MiB** with these extensions:
 
 Only `.tex` documents compile directly.
 
-Source documents remain ordinary files on disk. Texypad's editing and preview architecture does not embed them into a project database or proprietary workspace format.
+Source documents remain ordinary files on disk. Texdillo Pad's editing and preview architecture does not embed them into a project database or proprietary workspace format.
 
 ## Keyboard shortcuts
 
@@ -257,6 +266,7 @@ Common shortcuts include:
 | Print | `Ctrl+P` |
 | Find | `Ctrl+F` |
 | Replace | `Ctrl+H` |
+| Replace All | `Ctrl+Shift+H` |
 | Go To Line | `Ctrl+G` |
 | Duplicate Line / Selection | `Ctrl+D` |
 | Toggle Comment | `Ctrl+/` |
@@ -275,18 +285,19 @@ Common shortcuts include:
 | Documentation | `F1` |
 | Exit | `Ctrl+Q` |
 
-The in-application **Help → Keyboard Shortcuts** dialog is the better reference for the complete current set.
+The in-application **Help → Keyboard Shortcuts** dialog is generated from the live shortcut-bearing application actions, so it is the authoritative current set rather than a separately maintained table.
 
 ## Running from source
 
-Texypad requires **Python 3** and **PyQt6 6.8 or later, below PyQt6 7**.
+Texdillo Pad requires **Python 3** and **PyQt6 6.8 or later, below PyQt6 6.12**. The upper bound preserves the Qt PDF modules required by the integrated print view.
 
-The source-portable layout is:
+The source layout is:
 
 ```text
+README.md
 main.py
 suite-pythoine-component.json
-texypad/
+texdillopad/
 ```
 
 From the extracted source root:
@@ -294,7 +305,7 @@ From the extracted source root:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r texypad/requirements.txt
+python -m pip install -r texdillopad/requirements.txt
 python3 main.py
 ```
 
@@ -308,7 +319,7 @@ python3 main.py references.bib
 
 A TeX distribution is optional for source editing but required for compilation and PDF preview generation.
 
-For example, Texypad can use a host installation that provides one or more of:
+For example, Texdillo Pad can use a host installation that provides one or more of:
 
 ```text
 pdflatex
@@ -318,39 +329,39 @@ biber
 bibtex
 ```
 
-## Building the AppImage
+## Packaging policy
 
-Texypad includes a non-privileged Fedora AppImage builder:
+Platform packaging is administered centrally and is **not included in the Texdillo Pad source tree**. Texdillo Pad owns the application source, runtime requirements, identity metadata and assets; the central packaging system owns AppImage, Windows, PyInstaller and other distribution mechanics.
 
-```bash
-bash texypad/packaging/fedora/build-appimage.sh
+The source runtime requirement remains:
+
+```text
+PyQt6>=6.8,<6.12
 ```
 
-The current builder is validated for **Fedora 43/44** on native **x86_64** and **aarch64** hosts. It does not invoke `sudo`, `dnf`, `su` or `pkexec`.
-
-The builder creates an isolated Python environment, runs the source-release checks, freezes Texypad with PyInstaller, assembles the AppDir, validates application metadata and the required Qt PDF/PrintSupport payload, then performs exact-version and off-screen GUI smoke tests against the source, frozen executable, AppDir and finished AppImage.
-
-TeX engines and bibliography tools remain external host dependencies and are not bundled into the AppImage.
-
-Do not normally run the builder as root.
+That constraint retains the Qt PDF modules required by the integrated print view. TeX engines, bibliography tools and LaTeX packages remain external host dependencies.
 
 ## Validation
 
 The source tree includes a release/static QA entrypoint:
 
 ```bash
-bash texypad/qa/static-qa.sh
+bash texdillopad/qa/static-qa.sh
 ```
 
-It checks application/version identity, the portable source layout, core UI contracts, TeX-engine safety flags, supported file types, Qt PDF/PrintSupport dependencies, command-icon completeness, Suite Pythoine metadata, packaging contracts, source-manifest integrity, Python syntax and the included unit tests.
+It checks application/version identity, the source layout, core UI contracts, TeX-engine safety flags, supported file types, command-icon completeness, Suite Pythoine routing, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the included unit tests. Version 0.1.0 also ships off-screen Qt tests for engine synchronisation, AppMenu-only hide/restore behaviour, live shortcut discovery, single-row Ribbon geometry and horizontal overflow; these tests require a usable PyQt6/Qt runtime and are reported as skipped rather than passed when that runtime is unavailable.
 
 These checks are useful regression guards, but they are **not a substitute for broad real-world LaTeX testing**.
 
+## 0.1.0 audit-closure milestone
+
+`0.1.0` closes the findings from the 0.0.6 whole-source audit. AppMenu Only now retains TeX-engine selection through **Build → TeX Engine**, the Ribbon selector and menu stay bidirectionally synchronised through one canonical engine preference, and **Help → Keyboard Shortcuts** discovers the live action registry instead of maintaining a partial duplicate list. The accepted single-row Ribbon, horizontal overflow behaviour, state/file-safety work from 0.0.7, Unicode/editor-correctness work from 0.0.8, and compiler/packaging-boundary work from 0.0.9 remain intact. This milestone is still experimental; audit closure does not mean broad production validation.
+
 ## Testing status and known maturity
 
-Texypad 0.0.4 should be considered **young software**.
+Texdillo Pad 0.1.0 should be considered **young, experimental software**.
 
-The project has automated checks for important source, packaging and startup contracts, but the editor has **not yet been extensively tested in day-to-day LaTeX use**. In particular, broad coverage is still limited for areas such as:
+The project has automated checks for important source and runtime contracts, but the editor has **not yet been extensively tested in day-to-day LaTeX use**. In particular, broad coverage is still limited for areas such as:
 
 - large or long-lived LaTeX projects;
 - unusual document classes and package combinations;
@@ -360,26 +371,28 @@ The project has automated checks for important source, packaging and startup con
 - very large generated PDFs;
 - edge cases in compiler diagnostics;
 - long editing sessions and repeated live-preview rebuilds;
-- desktop environments and operating systems beyond the currently exercised development/packaging setups.
+- desktop environments and operating systems beyond the currently exercised development setups and centrally validated package targets.
 
 There may be compiler, preview, file-handling or UI edge cases that have not yet been discovered.
 
-If you use Texypad for important work, keep the source under version control or maintain independent backups, and verify the generated output with the TeX tools you already trust.
+If you use Texdillo Pad for important work, keep the source under version control or maintain independent backups, and verify the generated output with the TeX tools you already trust.
 
 Bug reports and reproducible examples are particularly useful while the application matures.
 
 ## Configuration
 
-On Linux, Texypad stores preferences at:
+On Linux, Texdillo Pad stores preferences at:
 
 ```text
-~/.config/brunonlinespace/texypad/texypad.json
+~/.config/brunonlinespace/texdillopad/texdillopad.json
 ```
+
+On first use after the rebrand, if that new configuration file does not yet exist, Texdillo Pad can read the previous Texypad preference file as a compatibility fallback. Subsequent saves are written under the new Texdillo Pad identity.
 
 On Windows, the source code uses:
 
 ```text
-%APPDATA%\brunonlinespace\Texypad\texypad.json
+%APPDATA%\brunonlinespace\TexdilloPad\texdillopad.json
 ```
 
 Preferences include the selected view mode and TeX engine, Live Preview settings, line numbers, word wrap, PDF-view options, splitter position, Document Outline/Diagnostics visibility, editing-field theme, Command Library placement, favourites and custom commands.
@@ -388,7 +401,7 @@ Edited LaTeX/BibTeX documents remain external files and are not stored inside th
 
 ## Scope
 
-Texypad is a **focused LaTeX/BibTeX source editor with an integrated compiled-PDF view**.
+Texdillo Pad is a **focused LaTeX/BibTeX source editor with an integrated compiled-PDF view**.
 
 It is not intended to replace the TeX distribution itself. It does not install TeX engines or LaTeX packages, provide a package manager, bundle a complete TeX environment, or turn LaTeX documents into a private workspace format.
 
@@ -396,14 +409,14 @@ More advanced IDE-style features should not be assumed unless they are explicitl
 
 ## License
 
-Texypad is licensed under the **GNU General Public License v3.0 or later**.
+Texdillo Pad is licensed under the **GNU General Public License v3.0 or later**.
 
-See `texypad/LICENSE` for the complete license text.
+See `texdillopad/LICENSE` for the complete license text.
 
 ## Links
 
-- Texypad: <https://github.com/brunonlinespace/texypad>
-- Issues: <https://github.com/brunonlinespace/texypad/issues>
+- Texdillo Pad: <https://github.com/brunonlinespace/texdillopad>
+- Issues: <https://github.com/brunonlinespace/texdillopad/issues>
 - GitHub profile: <https://github.com/brunonlinespace/>
 
 Copyright © 2026 Bruno Machado.
