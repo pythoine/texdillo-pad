@@ -1,0 +1,23 @@
+# Texdillo Pad 0.1.0 feature matrix
+
+| Area | 0.1.0 status |
+|---|---|
+| Source formats | `.tex`, `.sty`, `.cls`, `.bib` |
+| Compile engines | pdfLaTeX, XeLaTeX, LuaLaTeX from host `PATH` |
+| PDF print view | Qt PDF source/preview split with Source Only / Source + Print View / Print View Only |
+| Ribbon | File / Home / Insert / View / Help; single horizontal command row with overflow scrolling |
+| AppMenu | Native File / Edit / Build / Insert / View / Help menu retained |
+| Toolbar modes | Persistent Ribbon Toolbar / AppMenu Only |
+| Engine control | Ribbon combo plus Build → TeX Engine submenu, synchronised bidirectionally |
+| Keyboard Shortcuts | Generated from the live shortcut-bearing QAction registry |
+| Command Library | Search, favourites, custom snippets, left/right/floating placement, import/export |
+| State/file safety | 0.0.7 shared preference persistence, transactional command import, missing-backing-file recovery |
+| Unicode/editor correctness | 0.0.8 UTF-16 position conversion, one-match Replace, Replace All, deterministic insertion carets |
+| Compiler retention | 0.0.9 common-path pruning to newest three build generations |
+| Packaging ownership | Central administration; no AppImage/Windows/PyInstaller builders in this source tree |
+| Branding | Approved transparent Texdillo tuxedo-armadillo black-notebook logo; 61+61 command icons |
+| Status | Experimental; not extensively tested across real-world LaTeX projects or live touchscreen/desktop environments |
+
+## Deferred beyond 0.1.0
+
+SyncTeX navigation, project/workspace management, master-document selection, completion databases and other new feature work remain outside this audit-closure milestone.
