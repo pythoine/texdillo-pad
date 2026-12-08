@@ -14,14 +14,14 @@
 
 Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.1.0**
+Current release: **0.1.1**
 
 Repository: <https://github.com/brunonlinespace/texdillopad>
 
 > [!IMPORTANT]
 > **Texdillo Pad is still early-stage software and has not yet been extensively tested.**
 >
-> Version 0.1.0 includes automated source checks and unit tests, plus bundled off-screen Qt interface regression tests. **Live GUI, touchscreen, desktop-integration and centrally produced package validation still require testing on the target system.** Texdillo Pad has not yet been exercised broadly across the full range of real-world LaTeX classes, packages, bibliography setups, TeX distributions, document sizes, desktop environments or operating-system configurations. Expect rough edges and compatibility gaps. Keep backups of important documents and, for now, treat Texdillo Pad as a developing editor rather than a proven production LaTeX environment.
+> Version 0.1.1 includes automated source checks and unit tests, plus bundled off-screen Qt interface regression tests. **Live GUI, touchscreen, desktop-integration and centrally produced package validation still require testing on the target system.** Texdillo Pad has not yet been exercised broadly across the full range of real-world LaTeX classes, packages, bibliography setups, TeX distributions, document sizes, desktop environments or operating-system configurations. Expect rough edges and compatibility gaps. Keep backups of important documents and, for now, treat Texdillo Pad as a developing editor rather than a proven production LaTeX environment.
 
 ## What Texdillo Pad is
 
@@ -349,17 +349,23 @@ The source tree includes a release/static QA entrypoint:
 bash texdillopad/qa/static-qa.sh
 ```
 
-It checks application/version identity, the source layout, core UI contracts, TeX-engine safety flags, supported file types, command-icon completeness, Suite Pythoine routing, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the included unit tests. Version 0.1.0 also ships off-screen Qt tests for engine synchronisation, AppMenu-only hide/restore behaviour, live shortcut discovery, single-row Ribbon geometry and horizontal overflow; these tests require a usable PyQt6/Qt runtime and are reported as skipped rather than passed when that runtime is unavailable.
+Canonical 0.1.1 release validation on a Qt-capable host is:
+
+```bash
+QT_QPA_PLATFORM=offscreen python3 texdillopad/qa/canonical_validate.py
+```
+
+It checks application/version identity, the source layout, core UI contracts, TeX-engine safety flags, supported file types, command-icon completeness, Suite Pythoine routing, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the included unit tests. Version 0.1.1 strengthens those behavioural tests and adds a canonical release validator. Canonical 0.1.1 acceptance requires a usable `PyQt6>=6.8,<6.12` runtime, Qt PDF/PrintSupport availability, and **zero skipped Qt tests**. A minimal host may still run the source/static gate, but that partial run is not canonical release-acceptance evidence.
 
 These checks are useful regression guards, but they are **not a substitute for broad real-world LaTeX testing**.
 
-## 0.1.0 audit-closure milestone
+## 0.1.1 QA-closure milestone
 
-`0.1.0` closes the findings from the 0.0.6 whole-source audit. AppMenu Only now retains TeX-engine selection through **Build → TeX Engine**, the Ribbon selector and menu stay bidirectionally synchronised through one canonical engine preference, and **Help → Keyboard Shortcuts** discovers the live action registry instead of maintaining a partial duplicate list. The accepted single-row Ribbon, horizontal overflow behaviour, state/file-safety work from 0.0.7, Unicode/editor-correctness work from 0.0.8, and compiler/packaging-boundary work from 0.0.9 remain intact. This milestone is still experimental; audit closure does not mean broad production validation.
+`0.1.1` is a test-effectiveness corrective release built directly from 0.1.0. It does not add product features. It strengthens behavioural coverage for the previously implemented missing-file recovery, Replace/Replace All, UTF-16 editor integration, insertion caret positions, compiler finalisation, documentation lookup, TeX-engine/AppMenu synchronisation, shortcut completeness, Ribbon overflow/wheel forwarding and touch-pan policy. The final audit-closure record now distinguishes implementation closure from regression-test closure. Texdillo Pad remains experimental; QA closure does not mean broad production validation.
 
 ## Testing status and known maturity
 
-Texdillo Pad 0.1.0 should be considered **young, experimental software**.
+Texdillo Pad 0.1.1 should be considered **young, experimental software**.
 
 The project has automated checks for important source and runtime contracts, but the editor has **not yet been extensively tested in day-to-day LaTeX use**. In particular, broad coverage is still limited for areas such as:
 
