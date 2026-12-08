@@ -163,6 +163,12 @@ class RibbonScrollArea(QScrollArea):
         self.setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
         self.viewport().setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
 
+    @staticmethod
+    def should_start_touch_pan(delta_x: float, delta_y: float, threshold: float) -> bool:
+        """Return whether a touch move should become horizontal Ribbon panning."""
+        threshold = max(0.0, float(threshold))
+        return abs(float(delta_x)) >= threshold and abs(float(delta_x)) > abs(float(delta_y))
+
     def pan_from_wheel_event(self, event) -> bool:
         bar = self.horizontalScrollBar()
         if bar.maximum() <= bar.minimum():
@@ -208,7 +214,7 @@ class RibbonScrollArea(QScrollArea):
                     delta_x = current[0] - self._touch_origin[0]
                     delta_y = current[1] - self._touch_origin[1]
                     threshold = float(max(12, QApplication.startDragDistance()))
-                    if abs(delta_x) >= threshold and abs(delta_x) > abs(delta_y):
+                    if self.should_start_touch_pan(delta_x, delta_y, threshold):
                         self._touch_pan_active = True
                         self._touch_last = current
                     else:
@@ -725,7 +731,7 @@ class TexdilloPadWindow(QMainWindow):
         self.live_preview_action = self._action("Live Preview", self.toggle_live_preview, checkable=True, glyph="LIVE")
         self.show_diagnostics_action = self._action("Diagnostics", self.toggle_diagnostics, "Ctrl+`", checkable=True, glyph="!")
 
-        # 0.1.0: AppMenu-only mode must retain full compiler-engine control.
+        # 0.1.1: AppMenu-only mode must retain full compiler-engine control.
         self.engine_action_group = QActionGroup(self)
         self.engine_action_group.setExclusive(True)
         self.engine_actions: dict[str, QAction] = {}
@@ -1399,7 +1405,8 @@ class TexdilloPadWindow(QMainWindow):
             self._update_all_state()
         return ok
 
-    def _handle_missing_backing_file(self, original: Path) -> bool:
+    def _missing_backing_choice(self, original: Path) -> str:
+        """Return the user's explicit action for a vanished previously-backed file."""
         box = QMessageBox(self)
         box.setWindowTitle(app_dialog_title("Original File Missing"))
         box.setIcon(QMessageBox.Icon.Warning)
@@ -1413,8 +1420,16 @@ class TexdilloPadWindow(QMainWindow):
         box.exec()
         clicked = box.clickedButton()
         if clicked is save_version_button:
-            return self._save_missing_version_as(original)
+            return "save-version-as"
         if clicked is recreate_button:
+            return "recreate-original"
+        return "cancel"
+
+    def _handle_missing_backing_file(self, original: Path) -> bool:
+        choice = self._missing_backing_choice(original)
+        if choice == "save-version-as":
+            return self._save_missing_version_as(original)
+        if choice == "recreate-original":
             return self._save_to(original, external_check=False)
         return False
 

@@ -1,4 +1,4 @@
-# Texdillo Pad 0.1.0
+# Texdillo Pad 0.1.1
 
 Texdillo Pad is a Pad-family LaTeX editor built from the design direction established by Ricopad, Sheepy Pad and Portapad.
 
@@ -58,9 +58,11 @@ python3 main.py
 
 A TeX distribution is optional for editing but required for compilation/preview.
 
-## 0.1.0 release
+## 0.1.1 release
 
-`0.1.0` is the Interface Completeness & Audit Closure milestone built directly from 0.0.9. AppMenu Only now retains full TeX-engine control through **Build → TeX Engine → pdfLaTeX / XeLaTeX / LuaLaTeX**; those menu actions and the Ribbon engine combo share one canonical preference and remain synchronised. **Help → Keyboard Shortcuts** is generated from the live shortcut-bearing QAction registry rather than a partial manual table. Source-contract tests cover the accepted single-row Ribbon, overflow and menu-only recovery contracts, and bundled off-screen Qt tests exercise the same behaviours when a usable PyQt6/Qt runtime is available. The 0.0.7 state/file-safety, 0.0.8 editor/Unicode and 0.0.9 compiler/packaging-boundary corrections remain unchanged. Texdillo Pad remains experimental and has not been extensively tested across real-world LaTeX projects or desktop/touch environments.
+`0.1.1` is a QA Closure & Test Effectiveness corrective release built directly from 0.1.0. It adds no new editor or compiler features. The release strengthens behavioural Qt coverage for missing-backing-file recovery, Replace/Replace All and undo, UTF-16 cursor/find/highlighter integration, actual Fraction/List `QTextCursor` positions, compiler terminal-path pruning/de-duplication, documentation layout resolution, TeX-engine action/combo/preference/compiler synchronisation, AppMenu-only persistence/recovery, exact live-action shortcut parity, Ribbon overflow/wheel forwarding and touch-pan policy.
+
+Canonical 0.1.1 acceptance requires `texdillopad/qa/canonical_validate.py` to run on a PyQt6/QtPdf-capable host with zero skipped tests. Minimal-host source/static validation is useful development evidence but is not canonical release-acceptance evidence. Texdillo Pad remains experimental and has not been extensively tested across real-world LaTeX projects or live touchscreen/desktop environments.
 
 
 ## License

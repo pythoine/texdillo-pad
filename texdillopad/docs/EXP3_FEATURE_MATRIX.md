@@ -1,6 +1,6 @@
-# Texdillo Pad 0.1.0 feature matrix
+# Texdillo Pad 0.1.1 feature matrix
 
-| Area | 0.1.0 status |
+| Area | 0.1.1 status |
 |---|---|
 | Source formats | `.tex`, `.sty`, `.cls`, `.bib` |
 | Compile engines | pdfLaTeX, XeLaTeX, LuaLaTeX from host `PATH` |
@@ -17,7 +17,8 @@
 | Packaging ownership | Central administration; no AppImage/Windows/PyInstaller builders in this source tree |
 | Branding | Approved transparent Texdillo tuxedo-armadillo black-notebook logo; 61+61 command icons |
 | Status | Experimental; not extensively tested across real-world LaTeX projects or live touchscreen/desktop environments |
+| QA closure | Canonical validator requires PyQt6/QtPdf and zero skipped Qt tests; behavioural coverage for original audit findings |
 
-## Deferred beyond 0.1.0
+## Deferred beyond 0.1.1
 
 SyncTeX navigation, project/workspace management, master-document selection, completion databases and other new feature work remain outside this audit-closure milestone.

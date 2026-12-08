@@ -1,36 +1,43 @@
-# Texdillo Pad 0.1.0 QA checklist
+# Texdillo Pad 0.1.1 QA checklist
 
-## Automated source/unit gate
+## Source/static development gate
 
-1. `python3 -S main.py --version` prints exactly `Texdillo Pad 0.1.0`.
-2. Source root contains only `README.md`, `main.py`, `suite-pythoine-component.json` and `texdillopad/`.
-3. `.tex`, `.sty`, `.cls`, `.bib` routing matches the runtime-supported suffix set.
-4. No application-local packaging/PyInstaller/AppImage/Windows builder tree is present.
-5. No `__pycache__`, `*.pyc`, `*.pyo`, `build/` or `dist/` debris is shipped.
-6. `SOURCE_MANIFEST.sha256` inventories every shipped file except itself.
-7. Existing 0.0.7 state/file-safety, 0.0.8 UTF-16/editor-correctness and 0.0.9 compiler/documentation-routing tests remain passing.
-8. Build → TeX Engine contains pdfLaTeX, XeLaTeX and LuaLaTeX as an exclusive action group.
-9. Engine menu actions, Ribbon combo and persisted preference share the canonical `set_engine()` path; compile reads that preference.
-10. Keyboard Shortcuts discovers shortcut-bearing live QActions rather than a manual shortcut list.
-11. Source-contract tests continue to enforce a one-row Ribbon, as-needed horizontal overflow and AppMenu-only recovery.
+`bash texdillopad/qa/static-qa.sh` verifies source identity/layout, supported formats, safety flags, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the full test suite that is runnable on the current host. On a host without PyQt6, Qt tests may be reported as skipped; such a run is **not canonical 0.1.1 release acceptance**.
 
-## Bundled off-screen Qt interface tests
+## Canonical 0.1.1 release validation
 
-When a usable PyQt6/Qt runtime is available, the bundled Qt suite verifies:
+Canonical acceptance must run on a host with `PyQt6>=6.8,<6.12`, QtPdf/QtPdfWidgets and QtPrintSupport available:
 
-- menu → Ribbon → preference TeX-engine synchronisation for all three engines;
-- AppMenu Only hides the Ribbon while the native menu remains usable, and Ribbon Toolbar restores it;
-- shortcut discovery contains the actual shortcut-bearing actions without duplicate rows;
-- each Ribbon command group lays out its buttons on one y-coordinate;
-- a constrained-width Ribbon produces horizontal overflow.
+```bash
+QT_QPA_PLATFORM=offscreen python3 texdillopad/qa/canonical_validate.py
+```
 
-If PyQt6/Qt is unavailable on the validation host, these tests must be reported as **skipped**, not passed. Off-screen Qt execution is not equivalent to live desktop or touchscreen validation.
+The canonical validator:
+
+1. requires the Qt runtime and PDF/PrintSupport modules;
+2. runs the source release gate;
+3. runs pure/unit tests separately from Qt off-screen functional tests;
+4. fails on any failure, error, unexpected success or skipped test;
+5. reports pure/unit, Qt functional, static/source, and unperformed manual/integration evidence separately.
+
+## Required behavioural coverage
+
+- missing backing file: Cancel, Recreate Original, Save Version As and ordinary external-change confirmation;
+- Replace and Replace All: actual editor mutation, undo, Unicode/non-BMP and replacement-containing-search cases;
+- UTF-16 integration: Qt cursor column, Find, syntax-highlighter ranges and status reporting after non-BMP text;
+- Fraction/Itemized/Enumerate: actual `QTextCursor` positions;
+- compiler finalisation: success, LaTeX failure, bibliography-stage failure, cancellation and process error; pruning to newest three and completion de-duplication;
+- documentation lookup: source/resource, executable-adjacent, installed share/doc, precedence and missing cases;
+- TeX-engine controls: actual menu QAction → combo/preference/compiler, combo → menu/preference, and restart persistence;
+- AppMenu Only: actual QAction hide, restart persistence, native-menu availability, actual Ribbon Toolbar recovery;
+- Keyboard Shortcuts: exact parity with every eligible live shortcut-bearing QAction, without duplicates;
+- Ribbon: one-row geometry, horizontal overflow movement, wheel forwarding, stable tab selection and touch-pan threshold policy.
 
 ## Manual/live validation still outstanding
 
-- actual touchscreen taps versus horizontal panning;
+- actual touchscreen taps versus horizontal panning on hardware;
 - KDE Plasma global-menu export on a live desktop;
-- long-session/editor behaviour across varied LaTeX projects;
+- broad real-world LaTeX project/toolchain coverage;
 - centrally produced AppImage/Windows package validation.
 
-Texdillo Pad 0.1.0 remains experimental and has not been extensively tested across the full real-world LaTeX ecosystem.
+Texdillo Pad 0.1.1 remains experimental and has not been extensively tested across the full real-world LaTeX ecosystem.

@@ -33,7 +33,7 @@ runtime_paths = text(pkg / "runtime_paths.py")
 public_readme = text(root / "README.md")
 
 # Identity and root contract.
-need('APP_VERSION = "0.1.0"' in init, "version identity mismatch")
+need('APP_VERSION = "0.1.1"' in init, "version identity mismatch")
 need(
     {p.name for p in root.iterdir()} == {"README.md", "main.py", "suite-pythoine-component.json", "texdillopad"},
     "source root must contain only README.md, main.py, suite-pythoine-component.json and texdillopad/",
@@ -114,7 +114,7 @@ for term in ("def documentation_candidates", "def find_documentation", '"share" 
     need(term in runtime_paths, f"packaging-independent documentation resolver missing: {term}")
 need("self.paths.documentation_path()" in app, "Help → Documentation does not use runtime resolver")
 
-# 0.1.0 interface completeness and audit closure.
+# 0.1.0 interface completeness retained; 0.1.1 closes test effectiveness.
 for term in (
     'self.engine_menu = self.build_menu.addMenu("TeX Engine")',
     'self.engine_action_group.setExclusive(True)',
@@ -125,16 +125,34 @@ for term in (
     'self.findChildren(QAction)',
     'texdillopad_menu_group',
 ):
-    need(term in app, f"0.1.0 interface-completeness contract missing: {term}")
+    need(term in app, f"0.1.1 interface-completeness contract missing: {term}")
 shortcut_region = app.split("def shortcut_rows(self)", 1)[1].split("def show_about(self)", 1)[0] if "def shortcut_rows(self)" in app and "def show_about(self)" in app else ""
 need('rows = [' not in shortcut_region, "Keyboard Shortcuts returned to a manual row list")
 need('("File", self.new_action)' not in shortcut_region, "manual shortcut catalogue returned")
 need((pkg / "tests/test_interface_qt.py").is_file(), "bundled off-screen Qt interface regression suite missing")
+need((pkg / "tests/test_qa_closure_qt.py").is_file(), "0.1.1 behavioural Qt QA-closure suite missing")
 need((pkg / "tests/test_interface_contracts.py").is_file(), "interface source-contract regression suite missing")
-need((pkg / "docs/AUDIT_CLOSURE_0.1.0.md").is_file(), "0.1.0 audit-closure record missing")
-need("Texdillo Pad 0.1.0 should be considered **young, experimental software**" in public_readme, "0.1.0 experimental caveat missing")
+need((pkg / "qa/canonical_validate.py").is_file(), "mandatory canonical Qt validation runner missing")
+need((pkg / "docs/AUDIT_CLOSURE_0.1.0.md").is_file(), "historical 0.1.0 closure snapshot missing")
+need((pkg / "docs/AUDIT_CLOSURE_0.1.1.md").is_file(), "0.1.1 final audit/test-closure record missing")
+closure_011 = text(pkg / "docs/AUDIT_CLOSURE_0.1.1.md") if (pkg / "docs/AUDIT_CLOSURE_0.1.1.md").is_file() else ""
+for term in (
+    "Package-specific Ribbon QSS omitted the Insert page",
+    "0.1.1 actual Save-path Qt tests",
+    "mandatory zero-skip canonical Qt validation",
+    "implementation-closed by 0.1.0",
+):
+    need(term in closure_011, f"0.1.1 closure record incomplete: {term}")
+canonical = text(pkg / "qa/canonical_validate.py") if (pkg / "qa/canonical_validate.py").is_file() else ""
+for term in ("require_qt", "canonical release validation permits no skipped tests", "Qt off-screen functional tests", "CANONICAL VALIDATION: PASS"):
+    need(term in canonical, f"canonical validation contract missing: {term}")
+need("Texdillo Pad 0.1.1 should be considered **young, experimental software**" in public_readme, "0.1.1 experimental caveat missing")
 need("Build → TeX Engine" in public_readme, "public README does not document AppMenu TeX-engine access")
 need("generated from the live shortcut-bearing application actions" in public_readme, "public README does not document live-action shortcut discovery")
+need("zero skipped Qt tests" in public_readme, "public README does not state mandatory zero-skip canonical Qt validation")
+
+need("def _missing_backing_choice(self, original: Path) -> str" in app, "testable missing-backing decision boundary missing")
+need("def should_start_touch_pan" in app, "testable Ribbon touch-pan policy helper missing")
 
 # Source runtime dependencies only.
 runtime_req = pkg / "requirements.txt"
@@ -151,7 +169,7 @@ if cm_path.is_file():
     expected = {
         "id": "texdillopad",
         "name": "Texdillo Pad",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "component_kind": "editor",
         "extensions": [".tex", ".sty", ".cls", ".bib"],
         "portable_command": ["main.py"],

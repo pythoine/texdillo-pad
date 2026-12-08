@@ -1,4 +1,4 @@
-# Texdillo Pad architecture — 0.1.0
+# Texdillo Pad architecture — 0.1.1
 
 ## Donor mapping
 
@@ -82,4 +82,8 @@ The native application menu and Ribbon share the same QAction-backed commands. A
 
 Keyboard-shortcut documentation is generated from the live QAction registry. Menu construction assigns each shared action its canonical File/Edit/Build/Insert/View/Help group; `shortcut_rows()` discovers actions with non-empty shortcuts and produces a stable grouped list. There is no second manual shortcut catalogue to drift from the actual QAction definitions.
 
-The Ribbon remains the accepted 0.0.6 design: five tabs, one horizontal command row per group, as-needed horizontal overflow, wheel forwarding, and touch panning with drag-threshold protection so taps continue to reach buttons. 0.1.0 adds regression coverage around these contracts but does not redesign them.
+The Ribbon remains the accepted 0.0.6 design: five tabs, one horizontal command row per group, as-needed horizontal overflow, wheel forwarding, and touch panning with drag-threshold protection so taps continue to reach buttons. 0.1.0 introduced initial regression coverage around these contracts without redesigning them.
+
+## 0.1.1 QA closure boundary
+
+0.1.1 changes the validation boundary rather than the product architecture. Behavioural tests now exercise the actual Save, QTextCursor, QAction, combo-box, preference, compiler-finalisation and Ribbon-scroll paths that were previously protected mainly by pure helpers or source contracts. `qa/canonical_validate.py` requires the runtime PyQt6/QtPdf stack and rejects skipped tests for canonical release acceptance. Live touchscreen and desktop-integration evidence remain explicitly manual.

@@ -1,6 +1,6 @@
 # Texdillo Pad 0.1.0 — 0.0.6 Audit Closure
 
-This record maps each finding from the Texdillo Pad 0.0.6 whole-source audit to the corrective release that closes it.
+This was the provisional 0.1.0 implementation-closure record. The 0.1.1 re-audit found that some regression tests were incomplete or unexecuted; `AUDIT_CLOSURE_0.1.1.md` supersedes this document for final test-effectiveness closure.
 
 | Original finding | Resolution |
 |---|---|
@@ -21,4 +21,4 @@ This record maps each finding from the Texdillo Pad 0.0.6 whole-source audit to 
 | Ribbon/AppMenu QA was predominantly static | 0.1.0 source-contract plus bundled off-screen Qt interface tests |
 | Internal documentation was stale | 0.1.0 architecture/feature/QA/release documentation reconciliation |
 
-Audit closure means the known findings above have implemented corrective paths and regression coverage. It does **not** mean Texdillo Pad is broadly production-tested. The application remains experimental and live desktop/touchscreen and centrally produced package validation remain separate evidence requirements.
+At 0.1.0 the corrective implementations were present, but the later test-effectiveness audit found incomplete or skipped coverage in several areas. Treat this as an implementation-closure snapshot, not the final QA-closure record. Texdillo Pad remains experimental.
