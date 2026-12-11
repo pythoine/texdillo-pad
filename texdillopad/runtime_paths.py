@@ -9,9 +9,45 @@ from pathlib import Path
 from texdillopad import APP_ID, ORGANIZATION_NAME
 
 
+def _resource_root(module_file: Path | str | None = None, frozen_root: Path | str | None = None) -> Path:
+    """Return the application package root for Portable and frozen layouts.
+
+    PyInstaller preserves package data beneath the package directory in generic
+    builds (for example ``_MEIPASS/texdillopad/assets``).  Prefer the directory
+    that actually contains this module, then support package-preserving and
+    legacy flattened frozen layouts as compatibility fallbacks.
+    """
+    module_dir = Path(module_file or __file__).resolve().parent
+    candidates: list[Path] = [module_dir]
+
+    raw_frozen = frozen_root if frozen_root is not None else getattr(sys, "_MEIPASS", None)
+    if raw_frozen:
+        frozen = Path(raw_frozen).resolve()
+        candidates.extend((frozen / APP_ID, frozen))
+
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        if (candidate / "assets").is_dir():
+            return candidate
+
+    # Keep source/import semantics deterministic even if assets are missing;
+    # callers can then report or fall back for the individual resource.
+    return module_dir
+
+
 def _program_root() -> Path:
-    frozen_root = getattr(sys, "_MEIPASS", None)
-    return Path(frozen_root).resolve() if frozen_root else Path(__file__).resolve().parent
+    return _resource_root()
+
+
+def command_icon_path(package_root: Path, variant: str, icon_key: str) -> Path:
+    """Return one packaged command-icon path from the canonical package root."""
+    if variant not in {"light", "dark"}:
+        raise ValueError(f"unsupported command icon variant: {variant}")
+    return Path(package_root) / "assets" / "icons" / "commands" / variant / f"{icon_key}.png"
 
 
 def _config_base() -> Path:
@@ -40,9 +76,9 @@ def documentation_candidates(package_root: Path | None = None, executable: Path 
     package_root = Path(package_root or _program_root()).resolve()
     executable = Path(executable or sys.executable).resolve()
     candidates = [
-        package_root / "README.md",
+        # F1 documentation is the public source-root README, never the
+        # package-internal developer README.
         package_root.parent / "README.md",
-        package_root / "docs" / "README.md",
         executable.parent / "README.md",
         executable.parent.parent / "share" / "doc" / APP_ID / "README.md",
         Path(sys.prefix).resolve() / "share" / "doc" / APP_ID / "README.md",

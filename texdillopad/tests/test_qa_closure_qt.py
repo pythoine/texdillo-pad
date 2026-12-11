@@ -301,21 +301,42 @@ class QaClosureQtTests(unittest.TestCase):
         finally:
             self.close_window(final)
 
-    def test_shortcut_rows_exactly_match_live_eligible_actions(self):
+    def test_shortcut_rows_exactly_match_recursive_live_menu_inventory(self):
         window = self.make_window()
         try:
-            groups = {"File", "Edit", "Build", "Insert", "View", "Help"}
+            menus = [
+                ("File", window.file_menu),
+                ("Edit", window.edit_menu),
+                ("Build", window.build_menu),
+                ("Insert", window.insert_menu),
+                ("View", window.view_menu),
+                ("Help", window.help_menu),
+            ]
+
+            def collect(menu):
+                entries = []
+                for action in menu.actions():
+                    submenu = action.menu()
+                    if submenu is not None:
+                        entries.extend(collect(submenu))
+                        continue
+                    if action.isSeparator():
+                        continue
+                    shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+                    clean = action.text().replace("&", "").replace("…", "").strip()
+                    if shortcut and clean:
+                        entries.append((clean, shortcut))
+                return entries
+
             expected = []
             seen = set()
-            for action in window.findChildren(QAction):
-                if id(action) in seen:
-                    continue
-                seen.add(id(action))
-                group = action.property("texdillopad_menu_group")
-                shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-                if isinstance(group, str) and group in groups and shortcut:
-                    expected.append((group, action.text().replace("&", ""), shortcut))
-            expected.sort(key=lambda row: ({"File": 0, "Edit": 1, "Build": 2, "Insert": 3, "View": 4, "Help": 5}[row[0]], row[1].replace("…", "").casefold(), row[2].casefold()))
+            for group, menu in menus:
+                for clean, shortcut in collect(menu):
+                    if (clean, shortcut) in seen:
+                        continue
+                    seen.add((clean, shortcut))
+                    expected.append((group, clean, shortcut))
+            expected.sort(key=lambda row: row[1].casefold())
             rows = window.shortcut_rows()
             self.assertEqual(rows, expected)
             self.assertEqual(len(rows), len(set(rows)))

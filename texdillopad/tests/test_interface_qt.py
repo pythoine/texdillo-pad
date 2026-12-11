@@ -84,6 +84,24 @@ class InterfaceQtTests(unittest.TestCase):
         finally:
             window.close()
 
+
+    def test_appmenu_hierarchy_matches_0_1_6_structure(self):
+        window = self.make_window()
+        try:
+            top = [action.text().replace("&", "") for action in window.menuBar().actions()]
+            self.assertEqual(top, ["File", "Edit", "Build", "Insert", "View", "Help"])
+
+            insert_submenus = [action.menu().title().replace("&", "") for action in window.insert_menu.actions() if action.menu()]
+            self.assertEqual(insert_submenus, ["Structure", "Text & Math", "Lists", "Objects", "References", "Command Library"])
+
+            view_submenus = [action.menu().title().replace("&", "") for action in window.view_menu.actions() if action.menu()]
+            self.assertEqual(view_submenus, ["Document View", "Editor", "Print View", "Command Library", "Toolbar"])
+            self.assertNotIn(window.library_position_action, window.view_menu.actions())
+
+            reference_actions = [action.text().replace("&", "") for action in window.insert_references_menu.actions() if not action.isSeparator()]
+            self.assertEqual(reference_actions, ["Citation", "Reference", "Label"])
+        finally:
+            window.close()
     def test_narrow_ribbon_has_horizontal_overflow(self):
         window = self.make_window()
         try:

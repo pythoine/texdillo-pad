@@ -13,10 +13,10 @@
     "main.py"
   ],
   "icon": "texdillopad/assets/icons/texdillopad.png",
-  "version": "0.1.1",
+  "version": "0.1.8",
   "publisher": "brunonlinespace",
-  "repository": "https://github.com/brunonlinespace/texdillopad",
-  "desktop_id": "io.github.brunonlinespace.TexdilloPad",
+  "repository": "https://github.com/pythoine/texdillo-pad",
+  "desktop_id": "texdillopad",
   "tagline": "Friendly. Fast. Focused.",
   "publisher_id": "brunonlinespace",
   "capabilities": {

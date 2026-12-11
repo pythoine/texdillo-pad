@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/brunonlinespace/texdillopad">
+  <a href="https://github.com/pythoine/texdillo-pad">
     <img
       src="texdillopad/assets/icons/texdillopad.png"
       alt="Texdillo Pad"
@@ -14,20 +14,19 @@
 
 Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.1.1**
+Current release: **0.1.8**
 
-Repository: <https://github.com/brunonlinespace/texdillopad>
-
-> [!IMPORTANT]
-> **Texdillo Pad is still early-stage software and has not yet been extensively tested.**
->
-> Version 0.1.1 includes automated source checks and unit tests, plus bundled off-screen Qt interface regression tests. **Live GUI, touchscreen, desktop-integration and centrally produced package validation still require testing on the target system.** Texdillo Pad has not yet been exercised broadly across the full range of real-world LaTeX classes, packages, bibliography setups, TeX distributions, document sizes, desktop environments or operating-system configurations. Expect rough edges and compatibility gaps. Keep backups of important documents and, for now, treat Texdillo Pad as a developing editor rather than a proven production LaTeX environment.
+Repository: <https://github.com/pythoine/texdillo-pad>
 
 ## What Texdillo Pad is
 
 Texdillo Pad is intended to sit between a plain source editor and a full LaTeX IDE.
 
 It edits ordinary `.tex`, `.sty`, `.cls` and `.bib` files directly and does not introduce a private document format. For `.tex` documents, Texdillo Pad can compile the current source using a TeX engine installed on the host system and display the generated PDF beside the source editor.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/texdillo-pad/screenshot-texdillo-pad.png" alt="Texdillo Pad editor" width="400"/>
+</p>
 
 The default workspace is dual-sided:
 
@@ -60,19 +59,14 @@ Texdillo Pad deliberately relies on the user's existing TeX toolchain. It does *
 - PDF Fit Width, Fit Page, 100%, zoom controls, continuous-page view and printing.
 - Export of the latest successfully compiled PDF.
 - **122 packaged command icons**: 61 light-theme variants and 61 dark-theme variants.
-- **Single-row tabbed Ribbon** with horizontal overflow scrolling, mouse-wheel forwarding and touch panning.
-- Persistent **AppMenu Only** mode hides the Ribbon completely while retaining the native application menu.
+- Single-row tabbed Ribbon with horizontal overflow scrolling and touch panning.
+- Persistent **AppMenu Only** mode hides the Ribbon while retaining the native application menu.
 - Native application menu retained for desktop/global-menu integration, including KDE Plasma.
-- Multi-window preference persistence now merges changed fields safely instead of rewriting stale full-window snapshots.
-- Command Library imports are transactional at the 200-command limit and report duplicates/conflicts truthfully.
-- Saving a previously-backed file that disappeared from disk now requires an explicit **Save Version As… / Recreate Original / Cancel** decision.
 - Pad-family About dialog, title-bar conventions and application identity.
 
 ## Interface
 
-Texdillo Pad provides both a native application menu and a Ribbon built from the same shared actions. The Ribbon keeps its File/Home/Insert/View/Help tabs, but each tab now presents one horizontal command row; when commands exceed the available width, the page scrolls horizontally.
-
-Use **View → Toolbar → Ribbon Toolbar / AppMenu Only** to choose the command surface. **AppMenu Only** hides the Ribbon completely and leaves the native menu available, including KDE Plasma global-menu export. The selection is remembered between launches.
+Texdillo Pad provides both a native application menu and a single-row Ribbon built from the same shared actions. Use **View → Toolbar → Ribbon Toolbar / AppMenu Only** to choose the command surface.
 
 The application menu is:
 
@@ -107,14 +101,14 @@ Editing commands include:
 - Select All
 - Find
 - Replace…
+- Replace All…
 - Go To Line…
 - Duplicate Line / Selection
 - Toggle Comment
 
 ### Build
 
-The native **Build → TeX Engine** submenu provides **pdfLaTeX**, **XeLaTeX** and **LuaLaTeX** choices. It is synchronised with the Ribbon engine selector, so compiler selection remains available in AppMenu Only mode.
-
+The native **Build → TeX Engine** submenu provides **pdfLaTeX**, **XeLaTeX** and **LuaLaTeX** choices and stays synchronised with the Ribbon engine selector.
 
 - **Compile** — one LaTeX pass
 - **Full Build** — LaTeX pass 1, optional Biber/BibTeX, then LaTeX passes 2 and 3
@@ -151,6 +145,7 @@ View controls include:
 - Document Outline
 - Editing Field Theme
 - Command Library placement
+- Toolbar mode: Ribbon Toolbar / AppMenu Only
 
 ## Source and print view
 
@@ -285,7 +280,7 @@ Common shortcuts include:
 | Documentation | `F1` |
 | Exit | `Ctrl+Q` |
 
-The in-application **Help → Keyboard Shortcuts** dialog is generated from the live shortcut-bearing application actions, so it is the authoritative current set rather than a separately maintained table.
+The in-application **Help → Keyboard Shortcuts** dialog is generated from the live shortcut-bearing application actions and is the authoritative current set.
 
 ## Running from source
 
@@ -329,17 +324,11 @@ biber
 bibtex
 ```
 
-## Packaging policy
+## Packaging
 
-Platform packaging is administered centrally and is **not included in the Texdillo Pad source tree**. Texdillo Pad owns the application source, runtime requirements, identity metadata and assets; the central packaging system owns AppImage, Windows, PyInstaller and other distribution mechanics.
+Platform packaging is administered centrally and is not included in the Texdillo Pad source tree. The source retains the application runtime requirements, identity metadata and assets needed by the central packaging system.
 
-The source runtime requirement remains:
-
-```text
-PyQt6>=6.8,<6.12
-```
-
-That constraint retains the Qt PDF modules required by the integrated print view. TeX engines, bibliography tools and LaTeX packages remain external host dependencies.
+TeX engines, bibliography tools and LaTeX packages remain external host dependencies.
 
 ## Validation
 
@@ -349,41 +338,13 @@ The source tree includes a release/static QA entrypoint:
 bash texdillopad/qa/static-qa.sh
 ```
 
-Canonical 0.1.1 release validation on a Qt-capable host is:
+On a Qt-capable validation host, the bundled canonical validator can also run the full off-screen Qt regression suite:
 
 ```bash
 QT_QPA_PLATFORM=offscreen python3 texdillopad/qa/canonical_validate.py
 ```
 
-It checks application/version identity, the source layout, core UI contracts, TeX-engine safety flags, supported file types, command-icon completeness, Suite Pythoine routing, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the included unit tests. Version 0.1.1 strengthens those behavioural tests and adds a canonical release validator. Canonical 0.1.1 acceptance requires a usable `PyQt6>=6.8,<6.12` runtime, Qt PDF/PrintSupport availability, and **zero skipped Qt tests**. A minimal host may still run the source/static gate, but that partial run is not canonical release-acceptance evidence.
-
-These checks are useful regression guards, but they are **not a substitute for broad real-world LaTeX testing**.
-
-## 0.1.1 QA-closure milestone
-
-`0.1.1` is a test-effectiveness corrective release built directly from 0.1.0. It does not add product features. It strengthens behavioural coverage for the previously implemented missing-file recovery, Replace/Replace All, UTF-16 editor integration, insertion caret positions, compiler finalisation, documentation lookup, TeX-engine/AppMenu synchronisation, shortcut completeness, Ribbon overflow/wheel forwarding and touch-pan policy. The final audit-closure record now distinguishes implementation closure from regression-test closure. Texdillo Pad remains experimental; QA closure does not mean broad production validation.
-
-## Testing status and known maturity
-
-Texdillo Pad 0.1.1 should be considered **young, experimental software**.
-
-The project has automated checks for important source and runtime contracts, but the editor has **not yet been extensively tested in day-to-day LaTeX use**. In particular, broad coverage is still limited for areas such as:
-
-- large or long-lived LaTeX projects;
-- unusual document classes and package combinations;
-- complex multi-file document trees;
-- bibliography configurations beyond common Biber/BibTeX flows;
-- uncommon TeX-engine or distribution setups;
-- very large generated PDFs;
-- edge cases in compiler diagnostics;
-- long editing sessions and repeated live-preview rebuilds;
-- desktop environments and operating systems beyond the currently exercised development setups and centrally validated package targets.
-
-There may be compiler, preview, file-handling or UI edge cases that have not yet been discovered.
-
-If you use Texdillo Pad for important work, keep the source under version control or maintain independent backups, and verify the generated output with the TeX tools you already trust.
-
-Bug reports and reproducible examples are particularly useful while the application matures.
+The automated checks cover application identity, source layout, supported file types, compiler safety contracts, core UI behaviour, Suite Pythoine routing, source-manifest integrity, generated-file cleanliness, Python syntax and bundled regression tests.
 
 ## Configuration
 
@@ -421,8 +382,9 @@ See `texdillopad/LICENSE` for the complete license text.
 
 ## Links
 
-- Texdillo Pad: <https://github.com/brunonlinespace/texdillopad>
-- Issues: <https://github.com/brunonlinespace/texdillopad/issues>
-- GitHub profile: <https://github.com/brunonlinespace/>
+- Texdillo Pad: <https://github.com/pythoine/texdillo-pad>
+- Issues: <https://github.com/pythoine/texdillo-pad/issues>
+- Suite Pythoine: <https://github.com/pythoine/suite>
+- Publisher: <https://github.com/brunonlinespace/>
 
 Copyright © 2026 Bruno Machado.

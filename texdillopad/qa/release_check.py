@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
+
+from texdillopad.qa.manifest_contract import verify_source_manifest
+from texdillopad.qa.readme_lock import verify_public_readme
 
 root = Path(__file__).resolve().parents[2]
 pkg = root / "texdillopad"
@@ -31,14 +35,34 @@ latex_commands = text(pkg / "latex_commands.py")
 utf16 = text(pkg / "utf16_positions.py")
 runtime_paths = text(pkg / "runtime_paths.py")
 public_readme = text(root / "README.md")
+launcher = text(root / "main.py")
 
 # Identity and root contract.
-need('APP_VERSION = "0.1.1"' in init, "version identity mismatch")
+need('APP_VERSION = "0.1.8"' in init, "version identity mismatch")
 need(
     {p.name for p in root.iterdir()} == {"README.md", "main.py", "suite-pythoine-component.json", "texdillopad"},
     "source root must contain only README.md, main.py, suite-pythoine-component.json and texdillopad/",
 )
 need("Friendly. Fast. Focused." in app, "Pad-family slogan mismatch")
+
+# Pythoine Universal canonical entry point and locked public README.
+need("runpy" not in launcher, "canonical main.py must not execute app.py through runpy")
+need("from texdillopad.app import main as application_main" in launcher, "canonical main.py must use a normal callable application import")
+need("return application_main()" in launcher, "canonical main.py must return the application entry result")
+need((root / "main.py").stat().st_mode & 0o111 != 0, "root main.py must retain an executable bit")
+for error in verify_public_readme(public_readme):
+    errors.append(error)
+version_probe = subprocess.run(
+    [sys.executable, "-S", str(root / "main.py"), "--version"],
+    cwd=root.parent,
+    text=True,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    env={**__import__("os").environ, "PYTHONDONTWRITEBYTECODE": "1"},
+)
+need(version_probe.returncode == 0, f"dependency-free version probe failed: {version_probe.stderr.strip()}")
+need(version_probe.stdout == "Texdillo Pad 0.1.8\n", f"dependency-free version output mismatch: {version_probe.stdout!r}")
+need(version_probe.stderr == "", f"dependency-free version probe wrote stderr: {version_probe.stderr!r}")
 need("QKeySequence" in app.split("from PyQt6.QtGui import", 1)[1].split("\n", 1)[0], "QKeySequence startup fix regressed")
 need("QPdfDocument" in preview and "QPdfView" in preview, "Qt PDF preview dependency missing")
 need("from PyQt6.QtPrintSupport import QPrintDialog, QPrinter" in app, "print dependency missing")
@@ -114,45 +138,109 @@ for term in ("def documentation_candidates", "def find_documentation", '"share" 
     need(term in runtime_paths, f"packaging-independent documentation resolver missing: {term}")
 need("self.paths.documentation_path()" in app, "Help → Documentation does not use runtime resolver")
 
-# 0.1.0 interface completeness retained; 0.1.1 closes test effectiveness.
+# 0.1.7 package-relative resource resolution.
+for term in ("def _resource_root", 'frozen / APP_ID', 'candidate / "assets"', "def command_icon_path"):
+    need(term in runtime_paths, f"0.1.7 resource-resolution contract missing: {term}")
+need('getattr(sys, "_MEIPASS", None)' in runtime_paths, "legacy frozen-layout compatibility fallback missing")
+need('return command_icon_path(self.paths.package_root, self._command_icon_variant(), icon_key)' in app, "command icons do not use canonical package-root resolver")
+need((pkg / "docs/RESOURCE_RESOLUTION_0.1.7.md").is_file(), "0.1.7 resource-resolution record missing")
+need((pkg / "tests/test_resource_resolution.py").is_file(), "0.1.7 resource-resolution regression tests missing")
+
+# 0.1.0 interface completeness and 0.1.2 test-effectiveness closure retained; 0.1.3 public-documentation reconciliation retained.
 for term in (
     'self.engine_menu = self.build_menu.addMenu("TeX Engine")',
     'self.engine_action_group.setExclusive(True)',
     'def set_engine(self, engine: str, *, save: bool = True, schedule: bool = True)',
     'self.set_engine(self.preferences.get("engine", "pdflatex"), save=False, schedule=False)',
     'engine = self.preferences.get("engine", "pdflatex")',
+    'def _shortcut_catalog(self)',
     'def shortcut_rows(self)',
-    'self.findChildren(QAction)',
-    'texdillopad_menu_group',
+    'def show_shortcuts(self)',
+    'QTableWidget',
+    'shortcut_query_matches',
 ):
-    need(term in app, f"0.1.1 interface-completeness contract missing: {term}")
+    need(term in app, f"retained interface-completeness contract missing: {term}")
 shortcut_region = app.split("def shortcut_rows(self)", 1)[1].split("def show_about(self)", 1)[0] if "def shortcut_rows(self)" in app and "def show_about(self)" in app else ""
-need('rows = [' not in shortcut_region, "Keyboard Shortcuts returned to a manual row list")
 need('("File", self.new_action)' not in shortcut_region, "manual shortcut catalogue returned")
 need((pkg / "tests/test_interface_qt.py").is_file(), "bundled off-screen Qt interface regression suite missing")
-need((pkg / "tests/test_qa_closure_qt.py").is_file(), "0.1.1 behavioural Qt QA-closure suite missing")
+need((pkg / "tests/test_qa_closure_qt.py").is_file(), "retained behavioural Qt QA-closure suite missing")
 need((pkg / "tests/test_interface_contracts.py").is_file(), "interface source-contract regression suite missing")
 need((pkg / "qa/canonical_validate.py").is_file(), "mandatory canonical Qt validation runner missing")
 need((pkg / "docs/AUDIT_CLOSURE_0.1.0.md").is_file(), "historical 0.1.0 closure snapshot missing")
-need((pkg / "docs/AUDIT_CLOSURE_0.1.1.md").is_file(), "0.1.1 final audit/test-closure record missing")
-closure_011 = text(pkg / "docs/AUDIT_CLOSURE_0.1.1.md") if (pkg / "docs/AUDIT_CLOSURE_0.1.1.md").is_file() else ""
+need((pkg / "docs/AUDIT_CLOSURE_0.1.2.md").is_file(), "0.1.2 final audit/test-closure record missing")
+need((pkg / "docs/PUBLIC_README_0.1.2_ARCHIVE.md").is_file(), "archived 0.1.2 public README missing")
+need((pkg / "docs/PUBLIC_README_RECONCILIATION_0.1.3.md").is_file(), "0.1.3 public README reconciliation record missing")
+need((pkg / "docs/PYTHOINE_UNIVERSAL_COMPLIANCE_0.1.4.md").is_file(), "0.1.4 universal-standards compliance record missing")
+need((pkg / "docs/COMMAND_ICON_FAMILY_0.1.5.md").is_file(), "0.1.5 command-icon inventory record missing")
+need((pkg / "docs/APPMENU_ORGANISATION_0.1.6.md").is_file(), "0.1.6 AppMenu organisation record missing")
+closure_011 = text(pkg / "docs/AUDIT_CLOSURE_0.1.2.md") if (pkg / "docs/AUDIT_CLOSURE_0.1.2.md").is_file() else ""
 for term in (
     "Package-specific Ribbon QSS omitted the Insert page",
-    "0.1.1 actual Save-path Qt tests",
+    "0.1.2 actual Save-path Qt tests",
     "mandatory zero-skip canonical Qt validation",
     "implementation-closed by 0.1.0",
 ):
-    need(term in closure_011, f"0.1.1 closure record incomplete: {term}")
+    need(term in closure_011, f"0.1.2 closure record incomplete: {term}")
 canonical = text(pkg / "qa/canonical_validate.py") if (pkg / "qa/canonical_validate.py").is_file() else ""
 for term in ("require_qt", "canonical release validation permits no skipped tests", "Qt off-screen functional tests", "CANONICAL VALIDATION: PASS"):
     need(term in canonical, f"canonical validation contract missing: {term}")
-need("Texdillo Pad 0.1.1 should be considered **young, experimental software**" in public_readme, "0.1.1 experimental caveat missing")
+need("Texdillo Pad is still early-stage software" not in public_readme, "removed early-stage README disclaimer returned")
+need("## Testing status and known maturity" not in public_readme, "removed README maturity-disclaimer section returned")
 need("Build → TeX Engine" in public_readme, "public README does not document AppMenu TeX-engine access")
 need("generated from the live shortcut-bearing application actions" in public_readme, "public README does not document live-action shortcut discovery")
-need("zero skipped Qt tests" in public_readme, "public README does not state mandatory zero-skip canonical Qt validation")
+# 0.1.8 corrective contracts.
+for term in (
+    'GITHUB_URL = "https://github.com/pythoine/texdillo-pad"',
+    'PUBLISHER_GITHUB_URL = "https://github.com/brunonlinespace/"',
+    '<b>Configuration:</b>',
+    'Bruno Machado (<a href=',
+    'def _shortcut_catalog(self)',
+    'Search commands or shortcuts',
+    'shortcut_query_matches',
+    'QTableWidget',
+    'if selected_category == "Favourites" and not self.window.favourite_commands',
+):
+    need(term in app, f"0.1.8 corrective contract missing: {term}")
+need('probe.render(pixmap)' not in app, "unsafe hidden QToolButton.render() startup probe returned")
+need('package_root / "README.md"' not in runtime_paths, "F1 documentation must not prefer package-internal README")
+need('package_root.parent / "README.md"' in runtime_paths, "F1 public root README resolver missing")
+need("https://raw.githubusercontent.com/pythoine/.github/main/screenshots/texdillo-pad/screenshot-texdillo-pad.png" in public_readme, "authorised Texdillo screenshot missing from public README")
+for term in (
+    "- Texdillo Pad: <https://github.com/pythoine/texdillo-pad>",
+    "- Issues: <https://github.com/pythoine/texdillo-pad/issues>",
+    "- Suite Pythoine: <https://github.com/pythoine/suite>",
+    "- Publisher: <https://github.com/brunonlinespace/>",
+):
+    need(term in public_readme, f"authorised public README Links entry missing: {term}")
+need("GitHub profile:" not in public_readme, "obsolete GitHub profile Links label remains")
 
 need("def _missing_backing_choice(self, original: Path) -> str" in app, "testable missing-backing decision boundary missing")
 need("def should_start_touch_pan" in app, "testable Ribbon touch-pan policy helper missing")
+
+# 0.1.6 AppMenu organisation: keep six top-level menus and group existing actions semantically.
+for term in (
+    'self.file_menu = bar.addMenu("&File")',
+    'self.edit_menu = bar.addMenu("&Edit")',
+    'self.build_menu = bar.addMenu("&Build")',
+    'self.insert_menu = bar.addMenu("&Insert")',
+    'self.view_menu = bar.addMenu("&View")',
+    'self.help_menu = bar.addMenu("&Help")',
+    'self.insert_structure_menu = self.insert_menu.addMenu("Structure")',
+    'self.insert_text_math_menu = self.insert_menu.addMenu("Text && Math")',
+    'self.insert_lists_menu = self.insert_menu.addMenu("Lists")',
+    'self.insert_objects_menu = self.insert_menu.addMenu("Objects")',
+    'self.insert_references_menu = self.insert_menu.addMenu("References")',
+    'self.insert_library_menu = self.insert_menu.addMenu("Command Library")',
+    'self.document_view_menu = self.view_menu.addMenu("Document View")',
+    'self.editor_view_menu = self.view_menu.addMenu("Editor")',
+    'self.print_view_menu = self.view_menu.addMenu("Print View")',
+    'self.library_sidebar_menu = self.view_menu.addMenu("Command Library")',
+    'self.toolbar_menu = self.view_menu.addMenu("Toolbar")',
+):
+    need(term in app, f"0.1.6 AppMenu organisation contract missing: {term}")
+menu_region = app.split("def _build_menus(self) -> None:", 1)[1].split("def _build_ribbon(self) -> None:", 1)[0]
+need("self.view_menu.addAction(self.library_position_action)" not in menu_region, "redundant direct Command Library Position action returned to View menu")
+need("self.library_position_action" not in menu_region, "Command Library Position should remain Ribbon-only in 0.1.6 AppMenu")
 
 # Source runtime dependencies only.
 runtime_req = pkg / "requirements.txt"
@@ -169,24 +257,28 @@ if cm_path.is_file():
     expected = {
         "id": "texdillopad",
         "name": "Texdillo Pad",
-        "version": "0.1.1",
+        "version": "0.1.8",
         "component_kind": "editor",
         "extensions": [".tex", ".sty", ".cls", ".bib"],
         "portable_command": ["main.py"],
-        "desktop_id": "io.github.brunonlinespace.TexdilloPad",
+        "desktop_id": "texdillopad",
         "publisher_id": "brunonlinespace",
-        "repository": "https://github.com/brunonlinespace/texdillopad",
+        "repository": "https://github.com/pythoine/texdillo-pad",
         "tagline": "Friendly. Fast. Focused.",
         "capabilities": {"routing": True, "open": True, "create": True},
     }
     for key, value in expected.items():
         need(cm.get(key) == value, f"Suite manifest mismatch for {key}: {cm.get(key)!r} != {value!r}")
+    need("appstream_id" not in cm, "AppStream identity must not be fabricated without authoritative/coordinated evidence")
 
 # App-owned icon/desktop identity remains.
 command_root = pkg / "assets/icons/commands"
+command_sets: dict[str, set[str]] = {}
 for variant in ("light", "dark"):
     icons = sorted((command_root / variant).glob("*.png")) if (command_root / variant).is_dir() else []
-    need(len(icons) >= 61, f"{variant} command icon family incomplete: {len(icons)}")
+    command_sets[variant] = {path.stem for path in icons}
+    need(len(icons) == 68, f"{variant} command icon family must contain exactly 68 assets: {len(icons)}")
+need(command_sets.get("light") == command_sets.get("dark"), "light/dark command icon basename sets differ")
 need((pkg / "assets/icons/texdillopad.png").is_file(), "application logo missing")
 desktop = pkg / "assets/texdillopad.desktop"
 need(desktop.is_file(), "canonical application desktop metadata missing")
@@ -194,6 +286,8 @@ if desktop.is_file():
     d = text(desktop)
     need("Exec=texdillopad %F" in d, "desktop Exec mismatch")
     need("Icon=texdillopad" in d, "desktop icon mismatch")
+    if cm_path.is_file():
+        need(json.loads(text(cm_path)).get("desktop_id") == desktop.stem, "Suite desktop_id must match the application-owned .desktop basename")
 
 # Generated/source debris is forbidden, not ignored.
 for path in root.rglob("*"):
@@ -204,32 +298,24 @@ for path in root.rglob("*"):
     if path.is_dir() and path.name in {"build", "dist"}:
         errors.append(f"generated build directory shipped: {rel}")
 
-# Manifest must inventory every shipped file except itself.
-manifest = pkg / "SOURCE_MANIFEST.sha256"
-need(manifest.is_file(), "source manifest missing")
-if manifest.is_file():
-    expected: dict[str, str] = {}
-    for line in text(manifest).splitlines():
-        if not line.strip():
-            continue
-        digest, rel = line.split("  ", 1)
-        expected[rel] = digest
-    actual: dict[str, str] = {}
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(root).as_posix()
-        if rel == "texdillopad/SOURCE_MANIFEST.sha256":
-            continue
-        actual[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
-    need(set(expected) == set(actual), "source manifest file list mismatch")
-    for rel, digest in actual.items():
-        need(expected.get(rel) == digest, f"source manifest hash mismatch: {rel}")
+# Manifest must inventory every shipped file except itself, with strict path validation.
+for error in verify_source_manifest(root):
+    errors.append(error)
+
+# Pythoine Universal appearance/packaging independence.
+for term in ("TEXDILLOPAD_APPIMAGE_THEME", "TEXDILLOPAD_APPIMAGE_ICONSET", "packaging/appimage/styles"):
+    need(term not in app + runtime_paths, f"factory-owned appearance dependency remains in runtime source: {term}")
+need(not (pkg / "packaging").exists(), "application-local packaging infrastructure must remain absent")
+need(not (pkg / "assets" / "styles").exists(), "unexpected legacy build-only stylesheet directory present")
 
 # Public truthfulness.
-need("has not yet been extensively tested" in public_readme, "public README limited-testing notice missing")
-need("centrally produced package validation still require testing" in public_readme, "public README package-validation caveat missing")
+need("has not yet been extensively tested" not in public_readme, "removed public README limited-testing disclaimer returned")
+need("still early-stage software" not in public_readme, "removed public README early-stage disclaimer returned")
 need("Building the AppImage" not in public_readme, "obsolete in-tree AppImage build instructions remain")
+need("## 0.1.2 repository identity correction" not in public_readme, "release-specific repository-correction section returned to public README")
+need("Multi-window preference persistence now merges" not in public_readme, "implementation-remediation detail returned to public README")
+need("Command Library imports are transactional" not in public_readme, "internal import-remediation detail returned to public README")
+need("Canonical 0.1.2 release validation" not in public_readme, "release-specific canonical-validation narrative returned to public README")
 
 # Syntax all Python sources without importing GUI dependencies.
 for path in root.rglob("*.py"):

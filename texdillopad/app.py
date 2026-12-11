@@ -6,6 +6,7 @@ import argparse
 import html
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from PyQt6.QtCore import QEvent, QSignalBlocker, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFont, QIcon, QKeySequence, QPainter, QPalette, QPixmap, QTextCursor, QTextDocument
 from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
 from PyQt6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QComboBox,
     QDialog,
@@ -40,6 +42,8 @@ from PyQt6.QtWidgets import (
     QSplitter,
     QStyle,
     QTabWidget,
+    QTableWidget,
+    QTableWidgetItem,
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -70,15 +74,39 @@ from texdillopad.latex_commands import (
 )
 from texdillopad.file_io import SUPPORTED_SUFFIXES, FileTooLargeError, UnsupportedFileError, atomic_write_text, backing_file_status, disk_signature, read_text_file, validate_source_path
 from texdillopad.pdf_preview import PDF_AVAILABLE, PdfPreview
-from texdillopad.runtime_paths import RuntimePaths
+from texdillopad.runtime_paths import RuntimePaths, command_icon_path
 from texdillopad.preferences import PreferenceLimitError, PreferenceStoreError, get_preference_store
 from texdillopad.utf16_positions import python_index_to_utf16, utf16_index_to_python
 
-GITHUB_URL = "https://github.com/brunonlinespace/texdillopad"
+GITHUB_URL = "https://github.com/pythoine/texdillo-pad"
+PUBLISHER_GITHUB_URL = "https://github.com/brunonlinespace/"
 ISSUES_URL = GITHUB_URL + "/issues"
 RIBBON_BUTTON_SIZE = 52
 RIBBON_ICON_SIZE = 32
 OPEN_WINDOWS: set["TexdilloPadWindow"] = set()
+
+_SHORTCUT_TOKEN_RE = re.compile(r"[a-z0-9]+|[^\w\s+]", re.IGNORECASE)
+_SHORTCUT_TOKEN_ALIASES = {
+    "control": "ctrl",
+    "ctrl": "ctrl",
+    "ctl": "ctrl",
+}
+
+
+def shortcut_tokens(value: str) -> tuple[str, ...]:
+    """Return comparable shortcut tokens without imposing modifier order."""
+    return tuple(
+        _SHORTCUT_TOKEN_ALIASES.get(token, token)
+        for token in _SHORTCUT_TOKEN_RE.findall(value.casefold())
+    )
+
+
+def shortcut_query_matches(query: str, shortcut_tokens_value: tuple[str, ...]) -> bool:
+    """Match aliases, optional plus signs and reordered shortcut modifiers."""
+    query_tokens = shortcut_tokens(query)
+    return bool(query_tokens) and all(
+        token in shortcut_tokens_value for token in query_tokens
+    )
 
 DEFAULT_DOCUMENT = r"""\documentclass{article}
 
@@ -437,6 +465,10 @@ class CommandLibraryPanel(QWidget):
 
         for widget in self._lists.values():
             widget.blockSignals(False)
+        if selected_category == "Favourites" and not self.window.favourite_commands:
+            all_index = self.tabs.indexOf(self._lists["All"])
+            if all_index >= 0:
+                self.tabs.setCurrentIndex(all_index)
         current = self._current_list()
         if current is not None and current.currentItem() is None and current.count():
             current.setCurrentRow(0)
@@ -539,6 +571,7 @@ class TexdilloPadWindow(QMainWindow):
         self.custom_commands: list[CommandSpec] = []
         self.favourite_commands: set[str] = set()
         self.command_library_dialog: CommandLibraryDialog | None = None
+        self.shortcuts_dialog: QDialog | None = None
         self.about_dialog: QDialog | None = None
         self._restore_command_library_preferences()
         self.resize(1120, 760)
@@ -676,14 +709,7 @@ class TexdilloPadWindow(QMainWindow):
         return "dark" if window_colour.lightness() < 128 else "light"
 
     def _command_icon_path(self, icon_key: str) -> Path:
-        return (
-            self.paths.package_root
-            / "assets"
-            / "icons"
-            / "commands"
-            / self._command_icon_variant()
-            / f"{icon_key}.png"
-        )
+        return command_icon_path(self.paths.package_root, self._command_icon_variant(), icon_key)
 
     def _refresh_action_icons(self) -> None:
         """Load the real packaged Texdillo Pad command-icon family onto shared actions."""
@@ -796,30 +822,30 @@ class TexdilloPadWindow(QMainWindow):
         for action, icon_key in (
             (self.new_action, "new"),
             (self.open_action, "open"),
-            (self.new_window_action, "new"),
+            (self.new_window_action, "new-window"),
             (self.save_action, "save"),
             (self.save_as_action, "save-as"),
-            (self.rename_action, "text"),
-            (self.open_folder_action, "folder"),
-            (self.export_pdf_action, "pdf"),
+            (self.rename_action, "rename"),
+            (self.open_folder_action, "open-folder"),
+            (self.export_pdf_action, "export-pdf"),
             (self.print_action, "print"),
-            (self.save_exit_action, "save"),
-            (self.exit_action, "stop"),
+            (self.save_exit_action, "save-exit"),
+            (self.exit_action, "exit"),
             (self.undo_action, "undo"),
             (self.redo_action, "redo"),
-            (self.cut_action, "text"),
+            (self.cut_action, "cut"),
             (self.copy_action, "copy"),
             (self.paste_action, "paste"),
             (self.select_all_action, "select-all"),
             (self.find_action, "find"),
             (self.replace_action, "replace"),
-            (self.replace_all_action, "replace"),
-            (self.goto_action, "goto"),
+            (self.replace_all_action, "replace-all"),
+            (self.goto_action, "goto-line"),
             (self.duplicate_action, "duplicate"),
             (self.comment_action, "line-comment"),
-            (self.quick_compile_action, "compile"),
+            (self.quick_compile_action, "quick-compile"),
             (self.full_compile_action, "full-build"),
-            (self.stop_compile_action, "stop"),
+            (self.stop_compile_action, "stop-compile"),
             (self.live_preview_action, "live-preview"),
             (self.show_diagnostics_action, "diagnostics"),
             (self.section_action, "section"),
@@ -838,25 +864,25 @@ class TexdilloPadWindow(QMainWindow):
             (self.ref_action, "reference"),
             (self.label_action, "label"),
             (self.command_library_action, "command-library"),
-            (self.add_custom_command_action, "custom-command"),
-            (self.import_commands_action, "import"),
-            (self.export_commands_action, "export"),
-            (self.source_only_action, "source-view"),
+            (self.add_custom_command_action, "add-custom-command"),
+            (self.import_commands_action, "import-commands"),
+            (self.export_commands_action, "export-commands"),
+            (self.source_only_action, "source-only"),
             (self.split_view_action, "split-view"),
-            (self.preview_only_action, "preview-view"),
+            (self.preview_only_action, "preview-only"),
             (self.line_numbers_action, "line-numbers"),
             (self.word_wrap_action, "word-wrap"),
-            (self.continuous_action, "continuous"),
+            (self.continuous_action, "continuous-pages"),
             (self.fit_width_action, "fit-width"),
             (self.fit_page_action, "fit-page"),
             (self.zoom_out_action, "zoom-out"),
             (self.zoom_reset_action, "zoom-reset"),
             (self.zoom_in_action, "zoom-in"),
-            (self.outline_action, "outline"),
+            (self.outline_action, "document-outline"),
             (self.source_theme_action, "source-theme"),
             (self.library_position_action, "library-position"),
-            (self.ribbon_toolbar_action, "split-view"),
-            (self.appmenu_only_action, "source-view"),
+            (self.ribbon_toolbar_action, "ribbon-toolbar"),
+            (self.appmenu_only_action, "appmenu-only"),
             (self.documentation_action, "documentation"),
             (self.shortcuts_action, "shortcuts"),
             (self.github_action, "github"),
@@ -987,40 +1013,90 @@ class TexdilloPadWindow(QMainWindow):
         bar.clear()
         bar.setVisible(True)
         bar.setEnabled(True)
+
+        def add_grouped(menu: QMenu, group: str, *actions: QAction) -> None:
+            for action in actions:
+                action.setProperty("texdillopad_menu_group", group)
+                menu.addAction(action)
+
+        # File — document lifecycle, filesystem helpers, output and exit.
         self.file_menu = bar.addMenu("&File")
-        for action in (self.new_action, self.open_action, self.new_window_action, self.save_action, self.save_as_action, self.rename_action, self.open_folder_action, self.export_pdf_action, self.print_action, self.save_exit_action, self.exit_action):
-            action.setProperty("texdillopad_menu_group", "File")
-            self.file_menu.addAction(action)
+        add_grouped(self.file_menu, "File", self.new_action, self.new_window_action, self.open_action)
+        self.file_menu.addSeparator()
+        add_grouped(self.file_menu, "File", self.save_action, self.save_as_action, self.rename_action)
+        self.file_menu.addSeparator()
+        add_grouped(self.file_menu, "File", self.open_folder_action)
+        self.file_menu.addSeparator()
+        add_grouped(self.file_menu, "File", self.export_pdf_action, self.print_action)
+        self.file_menu.addSeparator()
+        add_grouped(self.file_menu, "File", self.save_exit_action, self.exit_action)
+
+        # Edit — history, clipboard/selection, line editing, then search/navigation.
         self.edit_menu = bar.addMenu("&Edit")
-        for action in (self.undo_action, self.redo_action, self.cut_action, self.copy_action, self.paste_action, self.select_all_action, self.find_action, self.replace_action, self.replace_all_action, self.goto_action, self.duplicate_action, self.comment_action):
-            action.setProperty("texdillopad_menu_group", "Edit")
-            self.edit_menu.addAction(action)
+        add_grouped(self.edit_menu, "Edit", self.undo_action, self.redo_action)
+        self.edit_menu.addSeparator()
+        add_grouped(self.edit_menu, "Edit", self.cut_action, self.copy_action, self.paste_action)
+        self.edit_menu.addSeparator()
+        add_grouped(self.edit_menu, "Edit", self.select_all_action, self.duplicate_action, self.comment_action)
+        self.edit_menu.addSeparator()
+        add_grouped(self.edit_menu, "Edit", self.find_action, self.replace_action, self.replace_all_action, self.goto_action)
+
+        # Build — compile lifecycle, live preview/engine choice, diagnostics.
         self.build_menu = bar.addMenu("&Build")
-        for action in (self.quick_compile_action, self.full_compile_action, self.stop_compile_action, self.live_preview_action, self.show_diagnostics_action):
-            action.setProperty("texdillopad_menu_group", "Build")
-            self.build_menu.addAction(action)
+        add_grouped(self.build_menu, "Build", self.quick_compile_action, self.full_compile_action, self.stop_compile_action)
         self.build_menu.addSeparator()
+        add_grouped(self.build_menu, "Build", self.live_preview_action)
         self.engine_menu = self.build_menu.addMenu("TeX Engine")
         for engine in ENGINE_NAMES:
             self.engine_menu.addAction(self.engine_actions[engine])
+        self.build_menu.addSeparator()
+        add_grouped(self.build_menu, "Build", self.show_diagnostics_action)
+
+        # Insert — semantic submenus keep the large insertion catalogue readable.
         self.insert_menu = bar.addMenu("&Insert")
-        for action in (
-            self.section_action, self.subsection_action, self.subsubsection_action, self.label_action,
-            self.bold_action, self.italic_action, self.inline_math_action, self.display_math_action,
-            self.fraction_action, self.itemize_action, self.enumerate_action, self.figure_action,
-            self.table_action, self.cite_action, self.ref_action, self.command_library_action,
-            self.add_custom_command_action, self.import_commands_action, self.export_commands_action,
-        ):
-            action.setProperty("texdillopad_menu_group", "Insert")
-            self.insert_menu.addAction(action)
+        self.insert_structure_menu = self.insert_menu.addMenu("Structure")
+        add_grouped(self.insert_structure_menu, "Insert", self.section_action, self.subsection_action, self.subsubsection_action)
+
+        self.insert_text_math_menu = self.insert_menu.addMenu("Text && Math")
+        add_grouped(
+            self.insert_text_math_menu,
+            "Insert",
+            self.bold_action,
+            self.italic_action,
+            self.inline_math_action,
+            self.display_math_action,
+            self.fraction_action,
+        )
+
+        self.insert_lists_menu = self.insert_menu.addMenu("Lists")
+        add_grouped(self.insert_lists_menu, "Insert", self.itemize_action, self.enumerate_action)
+
+        self.insert_objects_menu = self.insert_menu.addMenu("Objects")
+        add_grouped(self.insert_objects_menu, "Insert", self.figure_action, self.table_action)
+
+        self.insert_references_menu = self.insert_menu.addMenu("References")
+        add_grouped(self.insert_references_menu, "Insert", self.cite_action, self.ref_action, self.label_action)
+
+        self.insert_library_menu = self.insert_menu.addMenu("Command Library")
+        add_grouped(self.insert_library_menu, "Insert", self.command_library_action, self.add_custom_command_action)
+        self.insert_library_menu.addSeparator()
+        add_grouped(self.insert_library_menu, "Insert", self.import_commands_action, self.export_commands_action)
+
+        # View — document layout, editor, compiled print view, Library placement and toolbar mode.
         self.view_menu = bar.addMenu("&View")
-        for action in (self.source_only_action, self.split_view_action, self.preview_only_action, self.line_numbers_action, self.word_wrap_action, self.continuous_action, self.fit_width_action, self.fit_page_action, self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action, self.outline_action, self.source_theme_action, self.library_position_action):
-            action.setProperty("texdillopad_menu_group", "View")
-            self.view_menu.addAction(action)
-        self.view_menu.addSeparator()
-        self.toolbar_menu = self.view_menu.addMenu("Toolbar")
-        self.toolbar_menu.addAction(self.ribbon_toolbar_action)
-        self.toolbar_menu.addAction(self.appmenu_only_action)
+        self.document_view_menu = self.view_menu.addMenu("Document View")
+        add_grouped(self.document_view_menu, "View", self.source_only_action, self.split_view_action, self.preview_only_action)
+
+        self.editor_view_menu = self.view_menu.addMenu("Editor")
+        add_grouped(self.editor_view_menu, "View", self.line_numbers_action, self.word_wrap_action, self.outline_action, self.source_theme_action)
+
+        self.print_view_menu = self.view_menu.addMenu("Print View")
+        add_grouped(self.print_view_menu, "View", self.continuous_action)
+        self.print_view_menu.addSeparator()
+        add_grouped(self.print_view_menu, "View", self.fit_width_action, self.fit_page_action)
+        self.print_view_menu.addSeparator()
+        add_grouped(self.print_view_menu, "View", self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action)
+
         self.library_sidebar_menu = self.view_menu.addMenu("Command Library")
         self.library_sidebar_group = QActionGroup(self)
         self.library_sidebar_group.setExclusive(True)
@@ -1031,10 +1107,18 @@ class TexdilloPadWindow(QMainWindow):
             self.library_sidebar_group.addAction(action)
             self.library_sidebar_menu.addAction(action)
             self.command_library_sidebar_actions[position] = action
+
+        self.toolbar_menu = self.view_menu.addMenu("Toolbar")
+        self.toolbar_menu.addAction(self.ribbon_toolbar_action)
+        self.toolbar_menu.addAction(self.appmenu_only_action)
+
+        # Help — local help first, external support links second, About last.
         self.help_menu = bar.addMenu("&Help")
-        for action in (self.documentation_action, self.shortcuts_action, self.github_action, self.issue_action, self.about_action):
-            action.setProperty("texdillopad_menu_group", "Help")
-            self.help_menu.addAction(action)
+        add_grouped(self.help_menu, "Help", self.documentation_action, self.shortcuts_action)
+        self.help_menu.addSeparator()
+        add_grouped(self.help_menu, "Help", self.github_action, self.issue_action)
+        self.help_menu.addSeparator()
+        add_grouped(self.help_menu, "Help", self.about_action)
         bar.setVisible(True)
 
     def _build_ribbon(self) -> None:
@@ -1083,25 +1167,12 @@ class TexdilloPadWindow(QMainWindow):
             return row
 
         def button_border_colour() -> str:
-            probe = QToolButton(self.ribbon)
-            probe.setFixedSize(RIBBON_BUTTON_SIZE, RIBBON_BUTTON_SIZE)
-            probe.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-            probe.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
-            probe.ensurePolished()
-            pixmap = QPixmap(RIBBON_BUTTON_SIZE, RIBBON_BUTTON_SIZE)
-            pixmap.fill(Qt.GlobalColor.transparent)
-            probe.render(pixmap)
-            image = pixmap.toImage()
-            middle = RIBBON_BUTTON_SIZE // 2
-            colour = None
-            for x in range(min(8, RIBBON_BUTTON_SIZE)):
-                candidate = image.pixelColor(x, middle)
-                if candidate.alpha() > 0:
-                    colour = candidate
-                    break
-            probe.deleteLater()
-            if colour is None:
-                colour = self.palette().color(QPalette.ColorRole.Mid)
+            # Use the native palette directly. Rendering an unshown QToolButton
+            # into a QPixmap during startup is unnecessary and can exercise
+            # platform/style internals differently in frozen Wayland builds.
+            colour = self.palette().color(QPalette.ColorRole.Mid)
+            if not colour.isValid() or colour.alpha() == 0:
+                colour = self.palette().color(QPalette.ColorRole.Shadow)
             return colour.name(QColor.NameFormat.HexRgb)
 
         section_border_colour = button_border_colour()
@@ -2328,39 +2399,159 @@ class TexdilloPadWindow(QMainWindow):
                 "Texdillo Pad documentation was not found in any supported application documentation location.",
             )
 
+    def _shortcut_catalog(self) -> dict[str, list[tuple[str, QAction]]]:
+        """Return the live menu-derived shortcut catalogue, following Nuxpad 2.4.0."""
+        def collect(menu: QMenu) -> list[tuple[str, QAction]]:
+            entries: list[tuple[str, QAction]] = []
+            for action in menu.actions():
+                submenu = action.menu()
+                if submenu is not None:
+                    entries.extend(collect(submenu))
+                    continue
+                if action.isSeparator():
+                    continue
+                shortcut = action.shortcut().toString(
+                    QKeySequence.SequenceFormat.NativeText
+                ).strip()
+                if shortcut:
+                    entries.append((action.text(), action))
+            return entries
+
+        return {
+            "File": collect(self.file_menu),
+            "Edit": collect(self.edit_menu),
+            "Build": collect(self.build_menu),
+            "Insert": collect(self.insert_menu),
+            "View": collect(self.view_menu),
+            "Help": collect(self.help_menu),
+        }
+
     def shortcut_rows(self) -> list[tuple[str, str, str]]:
-        """Discover shortcut-bearing menu actions from the live QAction registry."""
-        group_order = {"File": 0, "Edit": 1, "Build": 2, "Insert": 3, "View": 4, "Help": 5}
+        """Return the live, de-duplicated shortcut inventory used by the dialog."""
         rows: list[tuple[str, str, str]] = []
-        seen: set[int] = set()
-        for action in self.findChildren(QAction):
-            action_id = id(action)
-            if action_id in seen:
-                continue
-            group = action.property("texdillopad_menu_group")
-            shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-            if not isinstance(group, str) or group not in group_order or not shortcut:
-                continue
-            seen.add(action_id)
-            rows.append((group, action.text().replace("&", ""), shortcut))
-        rows.sort(key=lambda row: (group_order[row[0]], row[1].replace("…", "").casefold(), row[2].casefold()))
+        seen: set[tuple[str, str]] = set()
+        for menu_name, entries in self._shortcut_catalog().items():
+            for label, action in entries:
+                shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+                clean_label = label.replace("&", "").replace("…", "").strip()
+                key = (clean_label, shortcut)
+                if not shortcut or not clean_label or key in seen:
+                    continue
+                seen.add(key)
+                rows.append((menu_name, clean_label, shortcut))
+        rows.sort(key=lambda row: row[1].casefold())
         return rows
 
     def show_shortcuts(self) -> None:
+        """Show the Nuxpad-style live shortcut inventory with fuzzy filtering."""
+        if self.shortcuts_dialog is not None:
+            self.shortcuts_dialog.show()
+            self.shortcuts_dialog.raise_()
+            self.shortcuts_dialog.activateWindow()
+            return
+
         dialog = QDialog(self)
+        dialog.setObjectName("keyboardShortcutsDialog")
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         dialog.setWindowTitle(app_dialog_title("Keyboard Shortcuts"))
-        dialog.resize(620, 500)
-        layout = QVBoxLayout(dialog)
-        table = QTreeWidget(dialog)
-        table.setHeaderLabels(["Group", "Command", "Shortcut"])
-        for group, command, shortcut in self.shortcut_rows():
-            table.addTopLevelItem(QTreeWidgetItem([group, command, shortcut]))
-        table.resizeColumnToContents(0); table.resizeColumnToContents(1)
-        layout.addWidget(table)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, dialog)
-        buttons.rejected.connect(dialog.reject); buttons.accepted.connect(dialog.accept)
-        layout.addWidget(buttons)
-        dialog.exec()
+        dialog.setWindowIcon(self.windowIcon())
+        dialog.setModal(False)
+        dialog.resize(700, 560)
+
+        outer = QVBoxLayout(dialog)
+        filter_row = QHBoxLayout()
+
+        search = QLineEdit(dialog)
+        search.setPlaceholderText("Search commands or shortcuts")
+        search.setClearButtonEnabled(True)
+        search.setAccessibleName("Search keyboard shortcuts")
+
+        catalog = self._shortcut_catalog()
+        category = QComboBox(dialog)
+        category.setObjectName("keyboardShortcutsMenu")
+        category.setAccessibleName("Shortcut menu")
+        category.addItems(["All", *catalog.keys()])
+        category.setCurrentIndex(0)
+
+        filter_row.addWidget(search, 1)
+        filter_row.addWidget(QLabel("Menu:", dialog))
+        filter_row.addWidget(category)
+        outer.addLayout(filter_row)
+
+        rows = []
+        seen: set[tuple[str, str]] = set()
+        for menu_name, entries in catalog.items():
+            for label, action in entries:
+                shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+                clean_label = label.replace("&", "").replace("…", "").strip()
+                if not shortcut or not clean_label or (clean_label, shortcut) in seen:
+                    continue
+                seen.add((clean_label, shortcut))
+                rows.append(
+                    (
+                        menu_name,
+                        clean_label,
+                        shortcut,
+                        clean_label.casefold(),
+                        shortcut_tokens(shortcut),
+                    )
+                )
+        rows.sort(key=lambda row: row[1].casefold())
+
+        table = QTableWidget(len(rows), 2, dialog)
+        dialog.table = table
+        table.setAlternatingRowColors(True)
+        table.setHorizontalHeaderLabels(["Command", "Shortcut"])
+        table.horizontalHeader().setStretchLastSection(True)
+        table.verticalHeader().setVisible(False)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        for row_index, (_menu_name, label, shortcut, _label_search, _shortcut_tokens_value) in enumerate(rows):
+            table.setItem(row_index, 0, QTableWidgetItem(label))
+            table.setItem(row_index, 1, QTableWidgetItem(shortcut))
+        table.resizeColumnsToContents()
+        outer.addWidget(table, 1)
+
+        no_matches = QLabel("No matching shortcuts.", dialog)
+        no_matches.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        no_matches.hide()
+        outer.addWidget(no_matches)
+
+        def apply_filter() -> None:
+            query = search.text().strip().casefold()
+            selected = category.currentText()
+            any_visible = False
+            for row_index, (menu_name, _label, _shortcut, label_search, shortcut_tokens_value) in enumerate(rows):
+                row_visible = (
+                    (selected == "All" or selected == menu_name)
+                    and (
+                        not query
+                        or query in label_search
+                        or shortcut_query_matches(query, shortcut_tokens_value)
+                    )
+                )
+                table.setRowHidden(row_index, not row_visible)
+                any_visible = any_visible or row_visible
+            table.setVisible(any_visible)
+            no_matches.setVisible(not any_visible)
+
+        search.textChanged.connect(apply_filter)
+        category.currentTextChanged.connect(apply_filter)
+        apply_filter()
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, dialog)
+        ok_button = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if ok_button is not None:
+            ok_button.setText("OK")
+        buttons.accepted.connect(dialog.close)
+        outer.addWidget(buttons)
+
+        dialog.finished.connect(lambda _result: setattr(self, "shortcuts_dialog", None))
+        self.shortcuts_dialog = dialog
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        search.setFocus(Qt.FocusReason.ShortcutFocusReason)
 
     def show_about(self) -> None:
         if self.about_dialog is not None:
@@ -2422,10 +2613,8 @@ class TexdilloPadWindow(QMainWindow):
             f"<a href='{GITHUB_URL}'>{GITHUB_URL}</a><br>"
             "Built on Python and PyQt6; combining Ricopad-inspired Ribbon authoring, "
             "Sheepy Pad-inspired source/process handling and Portapad-inspired PDF preview.<br>"
-            f"<b>Preferences:</b> {preferences_path}<br><br>"
-            "Copyright © 2026 Bruno Machado<br>"
-            "[<a href='https://github.com/brunonlinespace/'>"
-            "https://github.com/brunonlinespace/</a>]<br>"
+            f"<b>Configuration:</b> {preferences_path}<br><br>"
+            f"Copyright © 2026 Bruno Machado (<a href='{PUBLISHER_GITHUB_URL}'>brunonlinespace</a>)<br>"
             "Licensed under the GNU General Public License v3 or later.",
             dialog,
         )

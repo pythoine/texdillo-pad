@@ -1,4 +1,4 @@
-# Texdillo Pad architecture — 0.1.1
+# Texdillo Pad architecture — 0.1.8
 
 ## Donor mapping
 
@@ -39,7 +39,7 @@ Unsaved editor contents are written only to Texdillo Pad's private temporary bui
 LaTeX is a programmable document format and compiling untrusted TeX is not equivalent to passively viewing text. Texdillo Pad disables shell escape at the engine command line. This removes the normal `\\write18` shell-execution path, but users should still treat unknown TeX sources as active input to a complex native toolchain.
 
 
-The application command-icon family is a packaged static asset set. Each shared QAction carries an icon key. Texdillo Pad chooses `assets/icons/commands/light/` for light application palettes and `assets/icons/commands/dark/` for dark palettes, then applies the same icon to Ribbon and menu surfaces. The two sets deliberately invert the approved notebook-derived treatment: silver-on-dark for light themes and dark-on-silver for dark themes.
+The application command-icon family is a packaged static asset set. Each shared QAction carries an icon key. Texdillo Pad chooses `assets/icons/commands/light/` for light application palettes and `assets/icons/commands/dark/` for dark palettes, then applies the same icon to Ribbon and menu surfaces. From 0.1.5, all 68 icon-bearing actions have distinct transparent-background monochrome glyphs: dark charcoal for light UI and silver/off-white for dark UI. The application logo remains separate from the command family.
 
 
 ## Qt PDF build dependency
@@ -49,7 +49,7 @@ The integrated print view requires `PyQt6.QtPdf` and `PyQt6.QtPdfWidgets`, so th
 
 ## Rebrand identity
 
-Version 0.0.5 moves the application identity from Texypad to Texdillo Pad. Canonical runtime/package identifiers are `texdillopad` and `io.github.brunonlinespace.TexdilloPad`. The application may read the former Texypad preference path only as a migration fallback when the new configuration does not yet exist. New writes always use the Texdillo Pad configuration path. Command Library imports accept the former collection format for compatibility, while exports use the Texdillo Pad format.
+Version 0.0.5 moves the application identity from Texypad to Texdillo Pad. The canonical application/component ID is `texdillopad`; under the Pythoine Universal metadata contract the Linux `desktop_id` is also `texdillopad`, matching the basename of `texdillopad.desktop`. No explicit AppStream ID is declared until an authoritative installed AppStream identity is evidenced and coordinated. The canonical repository is `https://github.com/pythoine/texdillo-pad/`; author/publisher and configuration ownership remain `brunonlinespace`. The application may read the former Texypad preference path only as a migration fallback when the new configuration does not yet exist. New writes always use the Texdillo Pad configuration path. Command Library imports accept the former collection format for compatibility, while exports use the Texdillo Pad format.
 
 
 ## 0.0.6 Ribbon surface
@@ -84,6 +84,31 @@ Keyboard-shortcut documentation is generated from the live QAction registry. Men
 
 The Ribbon remains the accepted 0.0.6 design: five tabs, one horizontal command row per group, as-needed horizontal overflow, wheel forwarding, and touch panning with drag-threshold protection so taps continue to reach buttons. 0.1.0 introduced initial regression coverage around these contracts without redesigning them.
 
-## 0.1.1 QA closure boundary
+## 0.1.2 QA closure boundary
 
-0.1.1 changes the validation boundary rather than the product architecture. Behavioural tests now exercise the actual Save, QTextCursor, QAction, combo-box, preference, compiler-finalisation and Ribbon-scroll paths that were previously protected mainly by pure helpers or source contracts. `qa/canonical_validate.py` requires the runtime PyQt6/QtPdf stack and rejects skipped tests for canonical release acceptance. Live touchscreen and desktop-integration evidence remain explicitly manual.
+0.1.1 changed the validation boundary rather than the product architecture; 0.1.2 carries that boundary forward unchanged while correcting repository identity. Behavioural tests now exercise the actual Save, QTextCursor, QAction, combo-box, preference, compiler-finalisation and Ribbon-scroll paths that were previously protected mainly by pure helpers or source contracts. `qa/canonical_validate.py` requires the runtime PyQt6/QtPdf stack and rejects skipped tests for canonical release acceptance. Live touchscreen and desktop-integration evidence remain explicitly manual.
+
+## 0.1.3 public-documentation boundary
+
+0.1.3 does not change the product architecture. The root `README.md` is restored to its intended role as an evergreen public-facing product document, using the original 0.0.5 structure and style as the authority while retaining current product truths. Release-history, audit-remediation, detailed validation and implementation-specific material remains under `texdillopad/docs/`. The exact 0.1.2 public README is archived as `PUBLIC_README_0.1.2_ARCHIVE.md`.
+
+
+## 0.1.4 universal-standards boundary
+
+Root `main.py` is the canonical Portable/freezer analysis entry and uses a deferred normal import of `texdillopad.app.main`; `runpy` execution and alternate source-file analysis are not part of the supported launch contract. `python3 -S main.py --version` remains dependency-free and side-effect-free.
+
+The Suite manifest distinguishes Linux desktop identity from any future AppStream identity: `desktop_id` is the actual desktop-entry basename `texdillopad`. The application source did not contain authoritative AppStream metadata, so 0.1.4 records explicit AppStream identity as pending coordinated adoption rather than inventing a reverse-DNS value. The application remains independent of factory QSS, factory iconsets and application-local packaging infrastructure.
+
+
+## 0.1.5 command-icon boundary
+
+0.1.5 changes command artwork and action-to-icon keys only. It replaces the previous 61-key family with 68 action-specific glyphs per theme and removes semantic reuse between unrelated commands. Runtime icon selection, palette detection, QAction sharing, Ribbon geometry and menu behaviour are unchanged.
+
+## 0.1.6 AppMenu organisation boundary
+
+The native AppMenu retains the six established top-level menus: File, Edit, Build, Insert, View and Help. 0.1.6 reorganises only the menu presentation using separators and semantic submenus. The underlying shared QActions remain authoritative, so Ribbon actions, shortcuts, icon mappings, checkable state and persistence are unchanged. Insert is divided into Structure, Text & Math, Lists, Objects, References and Command Library; View is divided into Document View, Editor, Print View, Command Library and Toolbar. The redundant direct View → Command Library Position action is intentionally omitted from the AppMenu while remaining available on the Ribbon.
+
+
+## 0.1.7 application-resource boundary
+
+Runtime assets are package-relative rather than AppImage-relative. `runtime_paths._resource_root()` prefers the directory containing the imported Texdillo Pad package when it owns `assets/`; in frozen execution it also supports `_MEIPASS/texdillopad/` and retains `_MEIPASS/` only as a flattened compatibility fallback. The application logo and command-icon family are therefore resolved from one canonical package root in Portable and generic frozen builds. Central packaging remains responsible for staging the package data; Texdillo Pad does not encode AppImage, Windows or factory-specific paths.
