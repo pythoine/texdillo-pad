@@ -7,12 +7,12 @@ import sys
 
 def main() -> int:
     if "--version" in sys.argv[1:]:
-        from texdillopad import APP_NAME, APP_VERSION
+        from texdillo_pad import APP_NAME, APP_VERSION
 
         print(f"{APP_NAME} {APP_VERSION}")
         return 0
 
-    from texdillopad.app import main as application_main
+    from texdillo_pad.app import main as application_main
 
     return application_main()
 

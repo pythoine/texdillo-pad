@@ -1,5 +1,5 @@
 {
-  "id": "texdillopad",
+  "id": "texdillo-pad",
   "name": "Texdillo Pad",
   "description": "A focused LaTeX and BibTeX editor.",
   "component_kind": "editor",
@@ -12,8 +12,8 @@
   "portable_command": [
     "main.py"
   ],
-  "icon": "texdillopad/assets/icons/texdillopad.png",
-  "version": "0.1.8",
+  "icon": "texdillo_pad/assets/icons/texdillopad.png",
+  "version": "0.3.2",
   "publisher": "brunonlinespace",
   "repository": "https://github.com/pythoine/texdillo-pad",
   "desktop_id": "texdillopad",

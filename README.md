@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://github.com/pythoine/texdillo-pad">
     <img
-      src="texdillopad/assets/icons/texdillopad.png"
+      src="texdillo_pad/assets/icons/texdillopad.png"
       alt="Texdillo Pad"
       width="256"
     >
@@ -14,7 +14,7 @@
 
 Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.1.8**
+Current release: **0.3.2**
 
 Repository: <https://github.com/pythoine/texdillo-pad>
 
@@ -45,7 +45,8 @@ Texdillo Pad deliberately relies on the user's existing TeX toolchain. It does *
 - Live PDF preview using Qt's `QPdfDocument` and `QPdfView`.
 - Host compilation through **pdfLaTeX**, **XeLaTeX** or **LuaLaTeX**.
 - Quick single-pass Compile and a fuller multi-pass build workflow.
-- Automatic **Biber** or **BibTeX** stage during Full Build when the generated control files require one and the corresponding host tool is available.
+- Compiler diagnostics in an independently resizable, detached window that follows the Editing Field Theme.
+- Automatic **Biber** or **BibTeX** stage during Full Build when the generated control files require one; Full Build fails explicitly if the required host tool is unavailable.
 - LaTeX/BibTeX syntax highlighting and line numbers.
 - Find, Replace, Replace All, Go To Line, Toggle Comment and Duplicate Line / Selection.
 - Direct insertion helpers for sections, emphasis, maths, lists, figures, tables, citations, references and labels.
@@ -55,10 +56,9 @@ Texdillo Pad deliberately relies on the user's existing TeX toolchain. It does *
 - Portable `.texdillopadcommands` Library import/export.
 - Command Library placement as **Left Sidebar**, **Right Sidebar**, or **Floating Only**.
 - Optional **Document Outline** for LaTeX section navigation.
-- Compiler diagnostics with bounded captured output.
 - PDF Fit Width, Fit Page, 100%, zoom controls, continuous-page view and printing.
 - Export of the latest successfully compiled PDF.
-- **122 packaged command icons**: 61 light-theme variants and 61 dark-theme variants.
+- **136 packaged command icons**: 68 light-theme variants and 68 dark-theme variants.
 - Single-row tabbed Ribbon with horizontal overflow scrolling and touch panning.
 - Persistent **AppMenu Only** mode hides the Ribbon while retaining the native application menu.
 - Native application menu retained for desktop/global-menu integration, including KDE Plasma.
@@ -114,7 +114,7 @@ The native **Build → TeX Engine** submenu provides **pdfLaTeX**, **XeLaTeX** a
 - **Full Build** — LaTeX pass 1, optional Biber/BibTeX, then LaTeX passes 2 and 3
 - **Stop Compile**
 - **Live Preview**
-- **Diagnostics**
+- **Diagnostics** — open or close the detached compiler-output window (`F4`).
 
 ### Insert
 
@@ -181,9 +181,11 @@ The explicit `-no-shell-escape` policy is intentional.
 **Full Build (`Ctrl+F5`)** performs:
 
 1. LaTeX pass 1;
-2. Biber when a `.bcf` is produced and `biber` is available, otherwise BibTeX when the generated `.aux` requests bibliography data and `bibtex` is available;
+2. Biber when a `.bcf` is produced, otherwise BibTeX when the primary `.aux` or a reachable included AUX file requests bibliography data; a missing required tool causes Full Build to fail;
 3. LaTeX pass 2;
 4. LaTeX pass 3.
+
+Full Build reports recognised unresolved citation or reference warnings from the final pass without discarding an otherwise valid PDF. If the warning assessment is incomplete, check Diagnostics.
 
 Texdillo Pad does not attempt to install missing engines, bibliography tools or LaTeX packages.
 
@@ -205,16 +207,16 @@ Built-in entries are grouped into:
 
 The current built-in catalogue contains **55 entries**.
 
-Users can add custom snippets with a name, category, description, source scope and insertion template. Two special markers are supported:
+Users can add custom snippets with a name, category, description, source scope and insertion template. Custom commands also appear in their assigned Library category. Two special markers are supported:
 
 ```text
 [[selection]]
 [[cursor]]
 ```
 
-`[[selection]]` is replaced with the editor's current selection. `[[cursor]]` marks the final caret position after insertion.
+`[[selection]]` is replaced with the editor's current selection and may appear more than once. At most one `[[cursor]]` marker is permitted; it marks the final caret position after insertion. Oversized template expansions are rejected before changing the document.
 
-Custom Library data and favourites are stored in Texdillo Pad's preferences. Collections can also be exported and imported as `.texdillopadcommands` files.
+Custom Library data and favourites are stored in Texdillo Pad's preferences. Collections can also be exported and imported as `.texdillopadcommands` files. Imports validate metadata and Unicode; exports use the latest committed Library. Invalid stored custom commands are preserved for explicit recovery rather than silently discarded. The embedded Left/Right sidebar uses a compact catalogue selector, search, details, Insert/Favourite controls and a local × close button; full custom-command management and import/export remain in the floating Library. `Ctrl+L` follows the saved Library placement, and closing a sidebar hides it temporarily without changing that saved placement.
 
 ## PDF view and printing
 
@@ -233,6 +235,8 @@ Available controls include:
 Generated preview PDFs are limited to **512 MiB**.
 
 ## File handling
+
+Saving through a valid symbolic link updates its target without replacing the link; broken links are not silently replaced.
 
 Texdillo Pad accepts source files up to **25 MiB** with these extensions:
 
@@ -275,8 +279,8 @@ Common shortcuts include:
 | Compile | `F5` |
 | Full Build | `Ctrl+F5` |
 | Stop Compile | `Shift+F5` |
-| Command Library | `Ctrl+Alt+L` |
-| Diagnostics | `Ctrl+`` |
+| Diagnostics | `F4` |
+| Command Library | `Ctrl+L` |
 | Documentation | `F1` |
 | Exit | `Ctrl+Q` |
 
@@ -284,15 +288,16 @@ The in-application **Help → Keyboard Shortcuts** dialog is generated from the 
 
 ## Running from source
 
-Texdillo Pad requires **Python 3** and **PyQt6 6.8 or later, below PyQt6 6.12**. The upper bound preserves the Qt PDF modules required by the integrated print view.
+Texdillo Pad requires **Python 3.10 or later** and **PyQt6 6.8 or later, below PyQt6 6.12**. The upper bound preserves the Qt PDF modules required by the integrated print view.
 
 The source layout is:
 
 ```text
 README.md
+LICENSE
 main.py
 suite-pythoine-component.json
-texdillopad/
+texdillo_pad/
 ```
 
 From the extracted source root:
@@ -300,7 +305,7 @@ From the extracted source root:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r texdillopad/requirements.txt
+python -m pip install -r texdillo_pad/requirements.txt
 python3 main.py
 ```
 
@@ -335,13 +340,13 @@ TeX engines, bibliography tools and LaTeX packages remain external host dependen
 The source tree includes a release/static QA entrypoint:
 
 ```bash
-bash texdillopad/qa/static-qa.sh
+bash texdillo_pad/qa/static-qa.sh
 ```
 
 On a Qt-capable validation host, the bundled canonical validator can also run the full off-screen Qt regression suite:
 
 ```bash
-QT_QPA_PLATFORM=offscreen python3 texdillopad/qa/canonical_validate.py
+QT_QPA_PLATFORM=offscreen python3 texdillo_pad/qa/canonical_validate.py
 ```
 
 The automated checks cover application identity, source layout, supported file types, compiler safety contracts, core UI behaviour, Suite Pythoine routing, source-manifest integrity, generated-file cleanliness, Python syntax and bundled regression tests.
@@ -362,7 +367,7 @@ On Windows, the source code uses:
 %APPDATA%\brunonlinespace\TexdilloPad\texdillopad.json
 ```
 
-Preferences include the selected view mode and TeX engine, Live Preview settings, line numbers, word wrap, PDF-view options, splitter position, Document Outline/Diagnostics visibility, editing-field theme, Command Library placement, favourites and custom commands.
+Preferences include the selected view mode and TeX engine, Live Preview settings, line numbers, word wrap, PDF-view options, splitter position, Document Outline visibility, editing-field theme, Command Library placement, favourites and custom commands.
 
 Edited LaTeX/BibTeX documents remain external files and are not stored inside the preferences file.
 
@@ -378,7 +383,7 @@ More advanced IDE-style features should not be assumed unless they are explicitl
 
 Texdillo Pad is licensed under the **GNU General Public License v3.0 or later**.
 
-See `texdillopad/LICENSE` for the complete license text.
+See `LICENSE` for the complete license text.
 
 ## Links
 
