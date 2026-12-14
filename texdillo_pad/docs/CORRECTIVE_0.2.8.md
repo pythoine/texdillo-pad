@@ -1,0 +1,5 @@
+# 0.2.8 corrective scope
+
+Parent: exact 0.2.7 archive; original console authority 0.2.3. MED-07–10, LOW-02–03 and Diagnostics palette restoration. Preserve PDF lifecycle, compiler, coordinator, editor palette definitions, independent Diagnostics window and original artwork. Native and Windows acceptance remain pending.
+
+Preferences use a persistent sidecar lock with bounded wait, a fresh read and baseline/current merge, unique temporary file and atomic replacement. Invalid existing JSON is not overwritten by updates. Symlinks are resolved for saving, original document path preserved; broken/circular links fail. Target identity is checked before replacement; this is not a filesystem compare-and-swap guarantee against malicious concurrent path manipulation. Existing multiple-cursor templates are retained in preferences but require correction before insertion/export. Selected text is never reparsed as a template. New categories are case-insensitive and alphabetically ordered, with special catalogues preserved. The shared original console scheme and highlighter are applied to the detached read-only widget; no PDF interaction.

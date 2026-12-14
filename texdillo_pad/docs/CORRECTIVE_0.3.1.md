@@ -1,0 +1,7 @@
+# Texdillo Pad 0.3.1 — WP02 Build Correctness
+
+From exact 0.3.0. Section 8 of the 0.2.9 fresh audit, R-H02. Full Build now follows literal top-level `\@input{...}` records from the primary AUX, recognises actual `\bibdata{...}` records, and reports missing tools or inspection failures. BCF retains precedence; Biber handles XML validation. Unreachable controls are not inspected. BibTeX receives the primary job name in the existing build root, not separate invocations per chapter.
+
+Limits: 256 distinct AUX files, 32 levels including root, 8 MiB per AUX, 32 MiB aggregate, 4096 references. Cycles, missing referenced files, malformed relevant records, nonregular or symlink controls, unsafe path syntax and limit failures terminate Full Build. Literal relative references resolve against the build root. No macro expansion. Descriptor identity verification is best effort, not hostile-race-proof or a TeX sandbox. Dedicated per-chapter bibliography workflows are not added.
+
+The final LaTeX log is inspected separately, with a 32 MiB read limit and fresh-file identity check. Recognised unresolved citation/reference warnings produce `Build OK — unresolved references`; missing/stale/oversize/incomplete logs produce `Build OK — check Diagnostics`. A successful PDF remains usable. Request-owned assessment is committed only with successful PDF acceptance. Quick Compile/Live Preview are unchanged. No extra passes. Native runtime acceptance remains outstanding.

@@ -1,0 +1,139 @@
+"""Detached text-only build diagnostics. No dependency on PDF or editor layout."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFontDatabase, QKeySequence, QShortcut, QTextCharFormat
+from PyQt6.QtWidgets import QApplication, QDialog, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QHBoxLayout, QTextEdit
+from texdillo_pad.compile_coordinator import BuildRecord
+from texdillo_pad.code_editor import EDITOR_SCHEMES, LatexHighlighter
+
+
+def compact_errors(log: str, limit: int = 200) -> list[str]:
+    """Return a compact set of TeX file:line/errors for the diagnostics pane."""
+    lines: list[str] = []
+    seen: set[str] = set()
+    patterns = (
+        re.compile(r"^(.+?\.tex):(\d+):\s*(.+)$"),
+        re.compile(r"^!\s+(.+)$"),
+        re.compile(r"^(LaTeX Warning:.*)$"),
+        re.compile(r"^(Package .* Warning:.*)$"),
+    )
+    for raw in log.splitlines():
+        text = raw.strip()
+        if not text:
+            continue
+        selected = None
+        for pattern in patterns:
+            match = pattern.match(text)
+            if match:
+                selected = text
+                break
+        if selected and selected not in seen:
+            seen.add(selected)
+            lines.append(selected)
+            if len(lines) >= limit:
+                lines.append("… diagnostics truncated …")
+                break
+    return lines
+
+
+class DiagnosticsDialog(QDialog):
+    closed = pyqtSignal()
+
+    def __init__(self):
+        # Logical ownership lives in the editor; no native transient parent.
+        super().__init__(None, Qt.WindowType.Window)
+        self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        self.setModal(False)
+        self.resize(760, 480)
+        self.setMinimumSize(440, 260)
+        self._log = ""
+        self._display_record = object()
+        layout = QVBoxLayout(self)
+        self.path_label = QLabel(self)
+        self.status_label = QLabel(self)
+        for label in (self.path_label, self.status_label):
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            label.setWordWrap(True)
+            layout.addWidget(label)
+        self.output = QPlainTextEdit(self)
+        self.output.setReadOnly(True)
+        fixed = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        fixed.setPointSize(max(10, fixed.pointSize()))
+        self.output.setFont(fixed)
+        self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self._scheme = None
+        self._highlighter = None
+        self.output.cursorPositionChanged.connect(self._highlight_current_line)
+        self.apply_scheme("dark")
+        layout.addWidget(self.output, 1)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        self.copy_button = QPushButton("Copy Log", self)
+        self.copy_button.clicked.connect(self.copy_log)
+        close_button = QPushButton("Close", self)
+        close_button.clicked.connect(self.close)
+        buttons.addWidget(self.copy_button)
+        buttons.addWidget(close_button)
+        layout.addLayout(buttons)
+        self.f4 = QShortcut(QKeySequence("F4"), self)
+        self.f4.activated.connect(self.close)
+        self.finished.connect(lambda _result: self.closed.emit())
+
+    def apply_scheme(self, scheme: str):
+        scheme = "light" if scheme == "light" else "dark"
+        if self._scheme == scheme:
+            return
+        self._scheme = scheme
+        c = EDITOR_SCHEMES[scheme]
+        scroll = self.output.verticalScrollBar().value(), self.output.horizontalScrollBar().value()
+        self.output.setStyleSheet(
+            "QPlainTextEdit {"
+            f"background:{c['background']}; color:{c['foreground']};"
+            f"border:1px solid {c['border']}; selection-background-color:{c['selection']};"
+            "}"
+        )
+        if self._highlighter is not None:
+            self._highlighter.setDocument(None)
+        self._highlighter = LatexHighlighter(self.output.document(), scheme)
+        self._highlighter.rehighlight()
+        self._highlight_current_line()
+        self.output.verticalScrollBar().setValue(scroll[0])
+        self.output.horizontalScrollBar().setValue(scroll[1])
+
+    def _highlight_current_line(self):
+        if self._scheme is None:
+            return
+        selection = QTextEdit.ExtraSelection()
+        selection.format.setBackground(QColor(EDITOR_SCHEMES[self._scheme]["current_line"]))
+        selection.format.setProperty(QTextCharFormat.Property.FullWidthSelection, True)
+        selection.cursor = self.output.textCursor()
+        selection.cursor.clearSelection()
+        self.output.setExtraSelections([selection])
+
+    def copy_log(self):
+        QApplication.clipboard().setText(self._log)
+
+    def set_record(self, path: Path | None, record: BuildRecord | None, *, current: bool):
+        self.setWindowTitle(f"{path.name if path else 'Untitled'} — Diagnostics — Texdillo Pad")
+        self.path_label.setText(str(path) if path else "Untitled")
+        self._log = record.log if record else ""
+        if record:
+            request = record.request
+            origin = str(request.source_path) if request.source_path else "Untitled"
+            freshness = "" if current else " — earlier revision or context"
+            self.status_label.setText(f"{request.engine} · {request.build_mode} · {record.state}{freshness}\nBuild source: {origin}")
+        else:
+            self.status_label.setText("No compilation recorded.")
+        if record is self._display_record:
+            return
+        self._display_record = record
+        summary = compact_errors(self._log)
+        display = ("\n".join(summary) + "\n\n--- Full compiler output ---\n" if summary else "") + self._log
+        display = display or ("Compilation in progress…" if record and record.state == "Building" else "No compiler messages.")
+        self.output.setPlainText(display)
+        self.copy_button.setEnabled(bool(self._log))
+
