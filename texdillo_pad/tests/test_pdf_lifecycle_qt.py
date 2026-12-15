@@ -160,8 +160,12 @@ def window_case(app, source, root):
         size = view.viewport().size()
         window.show_diagnostics_action.trigger()
         app.processEvents()
-        window.diagnostics_dialog.resize(660, 440)
+        assert window.diagnostics_dialog.isVisible()
+        assert view.document() is doc and window.preview.view is view
+        sizes = window.diagnostics_splitter.sizes()
+        window.diagnostics_splitter.setSizes([max(1, sum(sizes) - 220), 220])
         app.processEvents()
+        assert view.document() is doc
         window.show_diagnostics_action.trigger()
         app.processEvents()
         assert view.viewport().size() == size and view.document() is doc

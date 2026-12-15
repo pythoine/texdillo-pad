@@ -17,7 +17,7 @@ from texdillo_pad.compiler import ENGINE_NAMES, LatexCompiler
 from texdillo_pad.build_warnings import successful_build_label
 from texdillo_pad.compile_coordinator import CompileCoordinator, RequestKind
 from texdillo_pad.build_cleanup import PreviewStore
-from texdillo_pad.diagnostics import DiagnosticsDialog
+from texdillo_pad.diagnostics import DiagnosticsPanel
 from texdillo_pad.latex_commands import CommandSpec, render_cursor_template, utf8_size, check_insertion_size
 from texdillo_pad.file_io import SUPPORTED_SUFFIXES, UNSPECIFIED_SIGNATURE
 from texdillo_pad.output_io import ExportCommittedError, atomic_export_pdf, pdf_destination_identity
@@ -171,7 +171,11 @@ class TexdilloPadWindow(QMainWindow):
         self._character_count = 0
         self._applying_source_theme = False
         self.compile_state = CompileCoordinator()
-        self.diagnostics_dialog: DiagnosticsDialog | None = None
+        # The embedded pane stays resident; the detached presentation is lazy.
+        self.diagnostics_dialog: DiagnosticsPanel | None = None
+        self._detached_diagnostics: DiagnosticsPanel | None = None
+        self._diagnostics_detached = False
+        self._diagnostics_height = 150
         self._candidate_log = ""
         self.preferences = self._load_preferences()
         self._preference_baseline = {key: value[:] if isinstance(value, list) else value for key, value in self.preferences.items()}
@@ -578,7 +582,19 @@ class TexdilloPadWindow(QMainWindow):
         self.command_library_sidebar.hide()
 
         self.main_layout.addWidget(self.find_bar)
-        self.main_layout.addWidget(self.workspace_splitter, 1)
+        # Construct the full-height workspace and its bottom pane once.
+        self.diagnostics_splitter = QSplitter(Qt.Orientation.Vertical, central)
+        self.diagnostics_splitter.setChildrenCollapsible(False)
+        self.diagnostics_splitter.setOpaqueResize(False)
+        self.diagnostics_splitter.addWidget(self.workspace_splitter)
+        self.diagnostics_dialog = DiagnosticsPanel(self.diagnostics_splitter)
+        self.diagnostics_splitter.addWidget(self.diagnostics_dialog)
+        self.diagnostics_splitter.setStretchFactor(0, 1)
+        self.diagnostics_splitter.setStretchFactor(1, 0)
+        self.diagnostics_dialog.closed.connect(self._diagnostics_closed)
+        self.diagnostics_dialog.presentation_requested.connect(self._switch_diagnostics_presentation)
+        self.diagnostics_dialog.hide()
+        self.main_layout.addWidget(self.diagnostics_splitter, 1)
 
 
         self.outline_dock = QDockWidget("Document Outline", self)
@@ -1570,28 +1586,66 @@ class TexdilloPadWindow(QMainWindow):
         self.compile_label.setText(text)
 
     def _refresh_diagnostics(self) -> None:
-        if self.diagnostics_dialog is not None:
-            record = self.compile_state.record
-            self.diagnostics_dialog.set_record(self.file_path, record,
-                current=bool(record and self.compile_state.matches(record.request)))
+        record = self.compile_state.record
+        current = bool(record and self.compile_state.matches(record.request))
+        for pane in (self.diagnostics_dialog, self._detached_diagnostics):
+            if pane is not None:
+                pane.set_record(self.file_path, record, current=current)
 
     def _diagnostics_closed(self) -> None:
-        self.show_diagnostics_action.setChecked(False)
+        self.toggle_diagnostics(False)
+
+    def _ensure_detached_diagnostics(self) -> DiagnosticsPanel:
+        if self._detached_diagnostics is None:
+            pane = DiagnosticsPanel(None)
+            pane.setWindowFlag(Qt.WindowType.Window, True)
+            pane.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+            pane.setWindowIcon(self.windowIcon())
+            pane.resize(800, 420)
+            pane.presentation_button.setText("Attach")
+            pane.closed.connect(self._diagnostics_closed)
+            pane.presentation_requested.connect(self._switch_diagnostics_presentation)
+            # Reuse the same window-scoped action; no second F4 in either window.
+            pane.addAction(self.show_diagnostics_action)
+            pane.apply_scheme(self.editor._scheme)
+            self._detached_diagnostics = pane
+        return self._detached_diagnostics
+
+    def _switch_diagnostics_presentation(self) -> None:
+        if self._closing or self.diagnostics_dialog is None or not self.show_diagnostics_action.isChecked():
+            return
+        source = self._detached_diagnostics if self._diagnostics_detached else self.diagnostics_dialog
+        destination = self.diagnostics_dialog if self._diagnostics_detached else self._ensure_detached_diagnostics()
+        self._refresh_diagnostics()
+        self.toggle_diagnostics(False)
+        self._diagnostics_detached = not self._diagnostics_detached
+        self.toggle_diagnostics(True)
+        if source is not None:
+            destination.copy_view_from(source)
 
     def toggle_diagnostics(self, checked: bool) -> None:
-        if self._closing:
+        pane = self.diagnostics_dialog
+        if self._closing or pane is None:
             return
+        self.show_diagnostics_action.setChecked(checked)
         if checked:
-            if self.diagnostics_dialog is None:
-                self.diagnostics_dialog = DiagnosticsDialog()
-                self.diagnostics_dialog.apply_scheme(self.editor._scheme)
-                self.diagnostics_dialog.closed.connect(self._diagnostics_closed)
             self._refresh_diagnostics()
-            self.diagnostics_dialog.show()
-            self.diagnostics_dialog.raise_()
-            self.diagnostics_dialog.activateWindow()
-        elif self.diagnostics_dialog is not None:
-            self.diagnostics_dialog.close()
+            if self._diagnostics_detached:
+                if self._detached_diagnostics is not None:
+                    self._detached_diagnostics.show()
+            elif pane.isHidden():
+                pane.show()
+                available = max(1, self.diagnostics_splitter.height() - self.diagnostics_splitter.handleWidth())
+                bottom = min(self._diagnostics_height, max(1, available - 1))
+                self.diagnostics_splitter.setSizes([max(1, available - bottom), bottom])
+        else:
+            if not pane.isHidden():
+                sizes = self.diagnostics_splitter.sizes()
+                if len(sizes) == 2 and sizes[1] > 0:
+                    self._diagnostics_height = sizes[1]
+                pane.hide()
+            if self._detached_diagnostics is not None:
+                self._detached_diagnostics.hide()
 
     def toggle_live_preview(self, checked: bool) -> None:
         self.preferences["live_preview"] = bool(checked)
@@ -1794,6 +1848,8 @@ class TexdilloPadWindow(QMainWindow):
                 self.editor.apply_scheme(theme)
             if self.diagnostics_dialog is not None:
                 self.diagnostics_dialog.apply_scheme(theme)
+            if self._detached_diagnostics is not None:
+                self._detached_diagnostics.apply_scheme(theme)
         finally:
             self._applying_source_theme = False
 
@@ -1892,9 +1948,18 @@ class TexdilloPadWindow(QMainWindow):
             dialog = self.diagnostics_dialog
             self.diagnostics_dialog = None
             dialog.closed.disconnect(self._diagnostics_closed)
+            dialog.presentation_requested.disconnect(self._switch_diagnostics_presentation)
             self.show_diagnostics_action.setChecked(False)
-            dialog.close()
-            dialog.deleteLater()
+            dialog.hide()
+            # The embedded child is destroyed with the main window.
+        if self._detached_diagnostics is not None:
+            detached = self._detached_diagnostics
+            self._detached_diagnostics = None
+            detached.closed.disconnect(self._diagnostics_closed)
+            detached.presentation_requested.disconnect(self._switch_diagnostics_presentation)
+            detached.removeAction(self.show_diagnostics_action)
+            detached.hide()
+            detached.deleteLater()
         self.preview.shutdown()
         self.compiler.close()
 

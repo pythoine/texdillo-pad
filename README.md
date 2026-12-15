@@ -14,7 +14,7 @@
 
 Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.3.2**
+Current release: **0.3.5**
 
 Repository: <https://github.com/pythoine/texdillo-pad>
 
@@ -45,7 +45,7 @@ Texdillo Pad deliberately relies on the user's existing TeX toolchain. It does *
 - Live PDF preview using Qt's `QPdfDocument` and `QPdfView`.
 - Host compilation through **pdfLaTeX**, **XeLaTeX** or **LuaLaTeX**.
 - Quick single-pass Compile and a fuller multi-pass build workflow.
-- Compiler diagnostics in an independently resizable, detached window that follows the Editing Field Theme.
+- Compiler diagnostics in a resizable bottom panel or an independent detachable window that follows the Editing Field Theme.
 - Automatic **Biber** or **BibTeX** stage during Full Build when the generated control files require one; Full Build fails explicitly if the required host tool is unavailable.
 - LaTeX/BibTeX syntax highlighting and line numbers.
 - Find, Replace, Replace All, Go To Line, Toggle Comment and Duplicate Line / Selection.
@@ -114,7 +114,7 @@ The native **Build → TeX Engine** submenu provides **pdfLaTeX**, **XeLaTeX** a
 - **Full Build** — LaTeX pass 1, optional Biber/BibTeX, then LaTeX passes 2 and 3
 - **Stop Compile**
 - **Live Preview**
-- **Diagnostics** — open or close the detached compiler-output window (`F4`).
+- **Diagnostics** — open or close compiler output in its current embedded or detached presentation (`F4`). Use Detach or Attach to switch presentations.
 
 ### Insert
 

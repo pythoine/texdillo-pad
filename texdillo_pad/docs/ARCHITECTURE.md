@@ -1,6 +1,6 @@
-# Texdillo Pad architecture — 0.3.2
+# Texdillo Pad architecture — 0.3.5
 
-## Current responsibilities (0.3.2)
+## Current responsibilities (0.3.5)
 
 `app.py` composes the main window, shared QActions, Ribbon/AppMenu, editor, preview, Diagnostics and application lifecycle. Existing window methods delegate to stateless controller functions receiving the originating window explicitly; the window retains the existing document, Library and preference state. No new state stores or mixins are introduced.
 
@@ -14,7 +14,7 @@
 | `compiler_log.py` | Running-length, 256,000-character bounded log with the existing truncation notice. |
 | `compile_coordinator.py`, `compiler.py`, `bibliography.py` | Request ownership and scheduling, process pipeline and bibliography requirements. |
 | `pdf_preview.py`, `build_cleanup.py` | Resident PDF view, candidate/retirement lifecycle and protected preview storage/leases. |
-| `diagnostics.py`, `code_editor.py` | Independent console and editor presentation; shared original themes. |
+| `diagnostics.py`, `code_editor.py` | Embedded console and editor presentation; shared original themes. |
 | `preferences.py`, `preference_lock.py`, `file_io.py` | Preference transactions and source-file persistence. |
 | `output_io.py` | Atomic PDF export with confirmed destination identity and caller-owned preview lease. |
 | `latex_commands.py`, `command_io.py`, `utf16_positions.py`, `runtime_paths.py` | Command data and templates, collection I/O, Unicode positions, runtime resources. |
@@ -144,3 +144,15 @@ Runtime assets are package-relative rather than AppImage-relative. `runtime_path
 WP02 extends `bibliography.py` with bounded iterative AUX traversal. `build_warnings.py` assesses the final-pass log separately from the retained console tail. The compiler associates assessment with the request; the coordinator commits it only on successful candidate acceptance. Existing signals and preview ownership are unchanged.
 
 WP03: bounded template insertion, strict collection validation and Unicode, preserved invalid keyed records, explicit recovery and fresh committed export snapshots. See `CORRECTIVE_0.3.2.md`. Native validation remains outstanding.
+
+## 0.3.3 Diagnostics layout
+
+A permanent vertical splitter contains the existing horizontal workspace splitter and a child `DiagnosticsPanel`. F4 and Close toggle only the pane allocation/visibility; the existing PDF view and document are never reparented or reloaded by these actions. Splitter dragging commits on release. Pane height is remembered within the window only; no new preference is introduced. The window retains the current record/theme routing and child lifetime.
+
+## 0.3.4 compact Diagnostics
+
+Console above one compact footer: Diagnostics, build status, Copy Log and Close. Full document and build-source paths are safely escaped in tooltips. Four-pixel margins/spacing; initial requested pane height 150px (subject to splitter constraints), existing session resize memory and non-opaque dragging unchanged. Native visual acceptance remains pending. See `CORRECTIVE_0.3.4.md`.
+
+## 0.3.5 detachable Diagnostics
+
+Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.

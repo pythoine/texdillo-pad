@@ -37,7 +37,7 @@ class Corrective028QtTests(unittest.TestCase):
         d.output.setPlainText(r'\section{Test}');d.output.selectAll()
         w.preferences['source_theme']='dark';w._apply_source_theme()
         self.assertEqual(d._scheme,'dark');self.assertEqual(d.output.toPlainText(),r'\section{Test}')
-        self.assertTrue(d.output.textCursor().hasSelection());self.assertIsNone(d.parent())
+        self.assertTrue(d.output.textCursor().hasSelection());self.assertIs(d.parent(),w.diagnostics_splitter)
         self.assertTrue(d.output.isReadOnly());self.assertGreaterEqual(d.output.font().pointSize(),10)
 
     def test_dynamic_catalogues_and_plain_text(self):

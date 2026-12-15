@@ -13,7 +13,7 @@
     "main.py"
   ],
   "icon": "texdillo_pad/assets/icons/texdillopad.png",
-  "version": "0.3.2",
+  "version": "0.3.5",
   "publisher": "brunonlinespace",
   "repository": "https://github.com/pythoine/texdillo-pad",
   "desktop_id": "texdillopad",

@@ -43,7 +43,7 @@ public_readme = text(root / "README.md")
 launcher = text(root / "main.py")
 
 # Identity and root contract.
-need('APP_VERSION = "0.3.2"' in init, "version identity mismatch")
+need('APP_VERSION = "0.3.5"' in init, "version identity mismatch")
 need('APP_ID = "texdillo-pad"' in init, "component/app ID mismatch")
 need('PYTHON_PACKAGE = "texdillo_pad"' in init, "Python package identity mismatch")
 need('RUNTIME_ID = "texdillopad"' in init, "stable runtime identity mismatch")
@@ -76,7 +76,7 @@ version_probe = subprocess.run(
     env={**__import__("os").environ, "PYTHONDONTWRITEBYTECODE": "1"},
 )
 need(version_probe.returncode == 0, f"dependency-free version probe failed: {version_probe.stderr.strip()}")
-need(version_probe.stdout == "Texdillo Pad 0.3.2\n", f"dependency-free version output mismatch: {version_probe.stdout!r}")
+need(version_probe.stdout == "Texdillo Pad 0.3.5\n", f"dependency-free version output mismatch: {version_probe.stdout!r}")
 need(version_probe.stderr == "", f"dependency-free version probe wrote stderr: {version_probe.stderr!r}")
 need("QKeySequence" in app.split("from PyQt6.QtGui import", 1)[1].split("\n", 1)[0], "QKeySequence startup fix regressed")
 need("QPdfDocument" in preview and "QPdfView" in preview, "Qt PDF preview dependency missing")
@@ -309,7 +309,7 @@ need((pkg / "docs/CORRECTIVE_0.2.1.md").is_file(), "0.2.1 corrective record miss
 need((pkg / "tests/test_corrective_021.py").is_file(), "0.2.1 corrective source tests missing")
 need((pkg / "tests/test_corrective_021_qt.py").is_file(), "0.2.1 corrective Qt tests missing")
 
-# Detached Diagnostics: restore functionality, not the dock or PDF workarounds.
+# Embedded Diagnostics: permanent splitter pane, not the dock or PDF workarounds.
 diagnostics = text(pkg / "diagnostics.py")
 for term in ("diagnostics_dock", "_request_diagnostics_visibility", "_probe_diagnostics_layout_settle"):
     need(term not in app, f"obsolete Diagnostics runtime surface remains: {term}")
@@ -324,11 +324,12 @@ need("self.preview_store = PreviewStore()" in app and "self.preview.shutdown()" 
 need((pkg / "docs/CORRECTIVE_0.2.5.md").is_file(), "0.2.5 historical corrective record missing")
 for variant in ("light", "dark"):
     need((pkg / "assets/icons/commands" / variant / "diagnostics.png").exists(), f"Diagnostics icon missing in {variant} family")
-need("Compiler diagnostics" in public_readme and "| Diagnostics |" in public_readme, "public README lacks detached Diagnostics")
+need("Compiler diagnostics" in public_readme and "| Diagnostics |" in public_readme, "public README lacks embedded Diagnostics")
 need("Diagnostics visibility" not in public_readme, "public README documents obsolete Diagnostics preference")
 need((pkg / "docs/CORRECTIVE_0.2.6.md").is_file(), "0.2.6 corrective record missing")
 need((pkg / "docs/CORRECTIVE_0.2.7.md").is_file(), "0.2.7 corrective record missing")
-need("super().__init__(None, Qt.WindowType.Window)" in diagnostics, "Diagnostics must be independent")
+need("class DiagnosticsPanel(QWidget)" in diagnostics and "super().__init__(parent)" in diagnostics, "Diagnostics must be an embedded child")
+need("self.diagnostics_splitter = QSplitter(Qt.Orientation.Vertical, central)" in app and "self.diagnostics_splitter.addWidget(self.workspace_splitter)" in app and "self.diagnostics_splitter.addWidget(self.diagnostics_dialog)" in app, "Diagnostics splitter ownership missing")
 need((pkg / "tests/test_corrective_024.py").is_file(), "Diagnostics isolation tests missing")
 need((pkg / "tests/test_corrective_024_qt.py").is_file(), "Diagnostics Qt tests missing")
 
@@ -369,7 +370,7 @@ if cm_path.is_file():
     expected = {
         "id": "texdillo-pad",
         "name": "Texdillo Pad",
-        "version": "0.3.2",
+        "version": "0.3.5",
         "component_kind": "editor",
         "extensions": [".tex", ".sty", ".cls", ".bib"],
         "portable_command": ["main.py"],

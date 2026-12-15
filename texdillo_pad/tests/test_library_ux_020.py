@@ -48,7 +48,7 @@ class LibraryUX020SourceTests(unittest.TestCase):
         self.assertEqual(normalise_preferences({"command_library_sidebar_width": 5000})["command_library_sidebar_width"], 800)
 
     def test_public_readme_paths_match_020_tree(self):
-        self.assertIn("Current release: **0.3.2**", README)
+        self.assertIn("Current release: **0.3.5**", README)
         self.assertIn("LICENSE\nmain.py", README)
         self.assertIn("texdillo_pad/", README)
         self.assertIn("texdillo_pad/requirements.txt", README)

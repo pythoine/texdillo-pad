@@ -50,7 +50,7 @@ class UniversalEntryPointTests(unittest.TestCase):
                 timeout=20,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, "Texdillo Pad 0.3.2\n")
+            self.assertEqual(result.stdout, "Texdillo Pad 0.3.5\n")
             self.assertEqual(result.stderr, "")
             self.assertFalse(config.exists(), "--version created configuration state")
 
@@ -90,7 +90,7 @@ class IdentityMetadataTests(unittest.TestCase):
         desktop = PKG / "assets" / "texdillopad.desktop"
         self.assertEqual(component["id"], "texdillo-pad")
         self.assertEqual(component["name"], "Texdillo Pad")
-        self.assertEqual(component["version"], "0.3.2")
+        self.assertEqual(component["version"], "0.3.5")
         self.assertEqual(component["publisher_id"], "brunonlinespace")
         self.assertEqual(component["portable_command"], ["main.py"])
         self.assertEqual(component["desktop_id"], desktop.stem)

@@ -113,10 +113,16 @@ class CompileCoordinatorQtTests(unittest.TestCase):
     def test_diagnostics_cycles_do_not_replace_or_resize_pdf(self):
         path = self.accepted()
         doc = self.w.preview.document
-        size = self.w.preview.view.viewport().size()
+        view = self.w.preview.view
+        parent = view.parent()
+        pane = self.w.diagnostics_dialog
+        size = view.viewport().size()
         for _ in range(100):
             self.w.show_diagnostics_action.trigger()
             self.app.processEvents()
+            self.assertIs(self.w.diagnostics_dialog, pane)
+            self.assertIs(view.document(), doc)
+            self.assertIs(view.parent(), parent)
             self.w.show_diagnostics_action.trigger()
             self.app.processEvents()
         self.assertIs(self.w.preview.document, doc)

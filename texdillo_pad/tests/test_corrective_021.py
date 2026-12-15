@@ -17,9 +17,9 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 class Corrective021Tests(unittest.TestCase):
     def test_identity_and_detached_diagnostics(self):
-        self.assertIn('APP_VERSION = "0.3.2"', (PKG / "__init__.py").read_text(encoding="utf-8"))
+        self.assertIn('APP_VERSION = "0.3.5"', (PKG / "__init__.py").read_text(encoding="utf-8"))
         manifest = json.loads((ROOT / "suite-pythoine-component.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.3.2")
+        self.assertEqual(manifest["version"], "0.3.5")
         self.assertIn("show_diagnostics_action", APP)
         self.assertIn('"F4"', APP)
         self.assertIn("Diagnostics |", README)
@@ -37,7 +37,7 @@ class Corrective021Tests(unittest.TestCase):
         self.assertNotIn("resume_after_layout_change", PDF)
 
     def test_public_readme_changes_are_current_and_truthful(self):
-        self.assertIn("Current release: **0.3.2**", README)
+        self.assertIn("Current release: **0.3.5**", README)
         self.assertIn('| Diagnostics |', README)
 
 

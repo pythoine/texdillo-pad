@@ -1,4 +1,4 @@
-# Texdillo Pad 0.3.2
+# Texdillo Pad 0.3.5
 
 Texdillo Pad is a Pad-family LaTeX editor built from the design direction established by Ricopad, Sheepy Pad and Portapad.
 
@@ -151,3 +151,15 @@ Verified source snapshots and post-save identity, encoding-faithful compiler sna
 Bounded reachable AUX inspection and final-pass reference warning assessment; WP01 and PDF/Diagnostics lifecycle frozen. See `docs/CORRECTIVE_0.3.1.md`. Native acceptance pending.
 
 WP03: bounded template insertion, strict collection validation and Unicode, preserved invalid keyed records, explicit recovery and fresh committed export snapshots. See `docs/CORRECTIVE_0.3.2.md`. Native validation remains outstanding.
+
+## 0.3.3 embedded Diagnostics candidate
+
+F4 toggles a resizable bottom pane within the permanent workspace layout. The original console appearance and log handling remain; no PDF lifecycle hooks or new preferences. See `docs/CORRECTIVE_0.3.3.md`. Native acceptance pending.
+
+## 0.3.4 compact Diagnostics
+
+Console above one compact footer: Diagnostics, build status, Copy Log and Close. Full document and build-source paths are safely escaped in tooltips. Four-pixel margins/spacing; initial requested pane height 150px (subject to splitter constraints), existing session resize memory and non-opaque dragging unchanged. Native visual acceptance remains pending. See `docs/CORRECTIVE_0.3.4.md`.
+
+## 0.3.5 detachable Diagnostics
+
+Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.

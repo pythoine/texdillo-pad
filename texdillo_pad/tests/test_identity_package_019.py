@@ -18,7 +18,7 @@ PKG = ROOT / "texdillo_pad"
 class IdentityPackage019Tests(unittest.TestCase):
     def test_component_python_and_runtime_identities_are_separated(self):
         self.assertEqual(APP_NAME, "Texdillo Pad")
-        self.assertEqual(APP_VERSION, "0.3.2")
+        self.assertEqual(APP_VERSION, "0.3.5")
         self.assertEqual(APP_ID, "texdillo-pad")
         self.assertEqual(PYTHON_PACKAGE, "texdillo_pad")
         self.assertEqual(RUNTIME_ID, "texdillopad")
@@ -38,7 +38,7 @@ class IdentityPackage019Tests(unittest.TestCase):
     def test_suite_manifest_uses_new_component_id_and_package_icon_path(self):
         component = json.loads((ROOT / "suite-pythoine-component.json").read_text(encoding="utf-8"))
         self.assertEqual(component["id"], "texdillo-pad")
-        self.assertEqual(component["version"], "0.3.2")
+        self.assertEqual(component["version"], "0.3.5")
         self.assertEqual(component["icon"], "texdillo_pad/assets/icons/texdillopad.png")
         self.assertEqual(component["desktop_id"], "texdillopad")
         self.assertEqual(component["portable_command"], ["main.py"])

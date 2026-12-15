@@ -19,10 +19,10 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 class Corrective024Tests(unittest.TestCase):
     def test_version_identity(self):
-        self.assertIn('APP_VERSION = "0.3.2"', (PKG / "__init__.py").read_text(encoding="utf-8"))
+        self.assertIn('APP_VERSION = "0.3.5"', (PKG / "__init__.py").read_text(encoding="utf-8"))
         component = json.loads((ROOT / "suite-pythoine-component.json").read_text(encoding="utf-8"))
-        self.assertEqual(component["version"], "0.3.2")
-        self.assertIn("Current release: **0.3.2**", README)
+        self.assertEqual(component["version"], "0.3.5")
+        self.assertIn("Current release: **0.3.5**", README)
 
     def test_diagnostics_is_detached(self):
         for token in ("diagnostics_dock", "_request_diagnostics_visibility", "_probe_diagnostics_layout_settle"):
@@ -33,7 +33,9 @@ class Corrective024Tests(unittest.TestCase):
         source = (PKG / "diagnostics.py").read_text()
         for token in ("QtPdf", "QDockWidget", "QPdfView", "splitter", ".exec("):
             self.assertNotIn(token, source)
-        self.assertIn("class DiagnosticsDialog(QDialog)", source)
+        self.assertIn("class DiagnosticsPanel(QWidget)", source)
+        self.assertIn("super().__init__(parent)", source)
+        self.assertIn("self.diagnostics_splitter.addWidget(self.diagnostics_dialog)", APP)
         self.assertIn("setPlainText", source)
 
     def test_diagnostics_pdf_workaround_is_absent(self):
@@ -47,7 +49,7 @@ class Corrective024Tests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((PKG / "assets/icons/commands" / variant / "diagnostics.png").read_bytes()).hexdigest(), digest)
 
     def test_public_readme_has_detached_diagnostics(self):
-        self.assertIn("Compiler diagnostics", README)
+        self.assertIn("Compiler diagnostics in a resizable bottom panel or an independent detachable window", README)
         self.assertIn("**Diagnostics**", README)
         self.assertIn("| Diagnostics |", README)
         self.assertNotIn("Diagnostics visibility", README)

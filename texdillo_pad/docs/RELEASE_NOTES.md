@@ -1,3 +1,17 @@
+# Texdillo Pad 0.3.5 — Detachable Diagnostics
+
+Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.
+
+# Texdillo Pad 0.3.4 — Compact Diagnostics Presentation
+
+- Consolidate Diagnostics metadata and controls in one footer; document and build-source paths in tooltips. Four-pixel margins and spacing, initial 150px pane height.
+- Preserve the existing console, splitter, compilation and PDF lifecycle. Native visual validation pending.
+
+# Texdillo Pad 0.3.3 — Embedded Diagnostics Restoration Candidate
+
+- Restore Diagnostics as a permanent resizable bottom splitter pane; hidden initially. Existing F4, Close, Copy Log, bounded record and shared console colours retained.
+- No PDF lifecycle, compilation, trust policy or Library changes. Native acceptance pending; Python 3.14 architecture test untouched.
+
 # Texdillo Pad 0.3.2 — WP03: Library/Input Hardening
 
 - Bounded template expansion and resulting-document preflight.

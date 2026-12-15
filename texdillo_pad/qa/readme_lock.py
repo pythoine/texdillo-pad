@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-LOCKED_NORMALIZED_SHA256 = "cf9b240f7f5c6cea3dab54fe428b2a12fb5d2cca0dd7b1b659893a183bab451a"
+LOCKED_NORMALIZED_SHA256 = "b481999ab67a3a6e2521b271c003ca57fda5026c8a719a4cfa481d4b0aac799b"
 _VERSION_RE = re.compile(r"Current release: \*\*\d+\.\d+\.\d+\*\*")
 
 

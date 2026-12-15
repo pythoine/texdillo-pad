@@ -31,7 +31,7 @@ class Corrective018SourceTests(unittest.TestCase):
         self.assertNotIn("[<a href='https://github.com/brunonlinespace/'>", HELP)
 
     def test_public_readme_authorised_changes(self):
-        self.assertIn("Current release: **0.3.2**", README)
+        self.assertIn("Current release: **0.3.5**", README)
         self.assertIn("https://github.com/pythoine/texdillo-pad", README)
         self.assertIn("https://raw.githubusercontent.com/pythoine/.github/main/screenshots/texdillo-pad/screenshot-texdillo-pad.png", README)
         links = README.split("## Links", 1)[1]

@@ -1,10 +1,10 @@
-# Texdillo Pad 0.3.2 QA checklist
+# Texdillo Pad 0.3.5 QA checklist
 
 ## Source/static development gate
 
-`bash texdillo_pad/qa/static-qa.sh` verifies source identity/layout, supported formats, safety flags, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the full test suite that is runnable on the current host. On a host without PyQt6, Qt tests may be reported as skipped; such a run is **not canonical 0.3.0 release acceptance**.
+`bash texdillo_pad/qa/static-qa.sh` verifies source identity/layout, supported formats, safety flags, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the full test suite that is runnable on the current host. On a host without PyQt6, Qt tests may be reported as skipped; such a run is **not canonical 0.3.5 release acceptance**.
 
-## Canonical 0.3.2 release validation
+## Canonical 0.3.5 release validation
 
 Canonical acceptance must run on a host with `PyQt6>=6.8,<6.12`, QtPdf/QtPdfWidgets and QtPrintSupport available:
 
@@ -113,3 +113,15 @@ Source-contract compliance is not native artifact certification. Generic PyInsta
 `test_wp02.py` covers reachable AUX controls, malformed and unsafe paths, cycles, resource limits, warning ownership and real TeX fixtures when installed. `test_wp02_qt.py` covers compiler integration and candidate acceptance. Run canonical validation on a Qt-capable host, including actual Biber/BibTeX availability and native desktop evidence. Direct executable tests are not QProcess integration evidence.
 
 WP03: bounded template insertion, strict collection validation and Unicode, preserved invalid keyed records, explicit recovery and fresh committed export snapshots. See `CORRECTIVE_0.3.2.md`. Native validation remains outstanding.
+
+## 0.3.3 embedded Diagnostics acceptance
+
+Existing detached-only assertions are superseded by embedded ownership, closed geometry restoration and resident PDF identity checks. Run the new `test_embedded_diagnostics_033*` modules and the existing isolated native PDF lifecycle suite. On Fedora test 100 loaded-PDF toggles, 50 toggles during compilation, 50 resizes, 50 view-mode switches, 25 successful/failed build cycles, 20 shutdown and multi-window cases, and 25 toggles with a failed build and retained PDF. Verify F4 from the console and editor, theme propagation, focus and Close. Native desktop evidence remains mandatory; the Python 3.14 architecture guard is unchanged by explicit instruction.
+
+## 0.3.4 compact Diagnostics
+
+Console above one compact footer: Diagnostics, build status, Copy Log and Close. Full document and build-source paths are safely escaped in tooltips. Four-pixel margins/spacing; initial requested pane height 150px (subject to splitter constraints), existing session resize memory and non-opaque dragging unchanged. Native visual acceptance remains pending. See `CORRECTIVE_0.3.4.md`.
+
+## 0.3.5 detachable Diagnostics
+
+Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.
