@@ -56,9 +56,11 @@ class InterfaceQtTests(unittest.TestCase):
             self.app.processEvents()
             self.assertFalse(window.ribbon.isVisible())
             self.assertTrue(window.menuBar().isEnabled())
+            self.assertTrue(window.menuBar().isVisible())
             window.set_toolbar_mode("ribbon", save=False)
             self.app.processEvents()
             self.assertTrue(window.ribbon.isVisible())
+            self.assertEqual(window.menuBar().isVisible(), window.menuBar().isNativeMenuBar())
         finally:
             window.close()
 

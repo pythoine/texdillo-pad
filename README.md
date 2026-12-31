@@ -14,7 +14,7 @@
 
 Texdillo Pad is a focused **LaTeX and BibTeX editor** built with Python and PyQt6. It combines source-oriented editing with an integrated PDF print view, host TeX compilation, a searchable LaTeX/BibTeX Command Library, and the familiar Ribbon-driven interface used across the Pad family.
 
-Current release: **0.3.5**
+Current release: **0.3.6**
 
 Repository: <https://github.com/pythoine/texdillo-pad>
 
@@ -25,7 +25,7 @@ Texdillo Pad is intended to sit between a plain source editor and a full LaTeX I
 It edits ordinary `.tex`, `.sty`, `.cls` and `.bib` files directly and does not introduce a private document format. For `.tex` documents, Texdillo Pad can compile the current source using a TeX engine installed on the host system and display the generated PDF beside the source editor.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/texdillo-pad/editor.png" alt="Texdillo Pad editor" width="400"/>
+  <img src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/texdillo-pad/screenshot-texdillo-pad.png" alt="Texdillo Pad editor" width="400"/>
 </p>
 
 The default workspace is dual-sided:

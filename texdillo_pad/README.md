@@ -1,10 +1,10 @@
-# Texdillo Pad 0.3.5
+# Texdillo Pad 0.3.6
 
 Texdillo Pad is a Pad-family LaTeX editor built from the design direction established by Ricopad, Sheepy Pad and Portapad.
 
 ## Core design
 
-- **Ricopad-style Ribbon**: File, Home, Insert, View and Help tabs; 52×52 command surfaces with 32×32 icon area; native application menu retained for desktop/global-menu integration; Pad-family title and dialog naming (`Document — Texdillo Pad`, `About — Texdillo Pad`).
+- **Ricopad-style Ribbon**: File, Home, Insert, View and Help tabs; 52×52 command surfaces with 32×32 icon area; native/global menu retained where supported, local AppMenu shown only in AppMenu Only mode; Pad-family title and dialog naming (`Document — Texdillo Pad`, `About — Texdillo Pad`).
 - **Sheepy-style source behaviour**: line-numbered `QPlainTextEdit`, syntax highlighting, indentation, Ctrl+/ comments, Ctrl+D duplication, Go To Line, asynchronous external-process compilation and stop control.
 - **Portapad-style print view**: `QPdfDocument` + `QPdfView`, continuous/single-page modes, Fit Width/Fit Page/100%, Ctrl+wheel zoom, page navigation and page-by-page rendering to `QPrinter`.
 - **Optional dual-sided workspace**: Source Only, Source + Print View, or Print View Only. Split mode is the default.
@@ -17,11 +17,13 @@ Texdillo Pad edits `.tex`, `.sty`, `.cls` and `.bib`. Only `.tex` documents comp
 
 ## TeX engines
 
-Texdillo Pad detects host executables on `PATH` and supports:
+Texdillo Pad detects host executables on `PATH` (and refreshed Windows PATH/default installation locations) and supports:
 
 - `pdflatex`
 - `xelatex`
 - `lualatex`
+
+Use **Runtime Dependencies…** in Home/Help Ribbon or Build/Help AppMenu to install, refresh and verify the host tools. See [CORRECTIVE_0.3.6.md](docs/CORRECTIVE_0.3.6.md).
 
 Compilation deliberately passes `-no-shell-escape`, `-interaction=nonstopmode`, `-file-line-error` and `-halt-on-error`. Texdillo Pad does **not** bundle a TeX distribution.
 

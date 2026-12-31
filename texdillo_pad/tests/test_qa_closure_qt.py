@@ -292,6 +292,7 @@ class QaClosureQtTests(unittest.TestCase):
             restored.ribbon_toolbar_action.trigger()
             self.app.processEvents()
             self.assertTrue(restored.ribbon.isVisible())
+            self.assertEqual(restored.menuBar().isVisible(), restored.menuBar().isNativeMenuBar())
             self.assertEqual(restored.preferences["toolbar_mode"], "ribbon")
         finally:
             self.close_window(restored)
@@ -300,6 +301,7 @@ class QaClosureQtTests(unittest.TestCase):
         try:
             self.assertEqual(final.preferences["toolbar_mode"], "ribbon")
             self.assertTrue(final.ribbon.isVisible())
+            self.assertEqual(final.menuBar().isVisible(), final.menuBar().isNativeMenuBar())
         finally:
             self.close_window(final)
 

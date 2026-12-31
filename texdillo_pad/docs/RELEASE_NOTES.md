@@ -1,3 +1,10 @@
+# Texdillo Pad 0.3.6 — Usability Corrective
+
+- Host TeX dependency inventory, visible missing-tool indication, native installation assistance for Windows MiKTeX and Fedora/Debian-family Linux, and post-install verification.
+- Shared runtime action reachable in both command surfaces; fresh Windows PATH detection without restarting; missing selected engine routes manual compilation to setup and suspends otherwise futile live builds.
+- Ribbon mode hides the local AppMenu, AppMenu Only restores it, and native global-menu integration and window shortcuts are preserved.
+- PDF viewer and rendering, Diagnostics, Library, compiler pipeline and source IO are frozen. Native installer transactions and desktop global-menu acceptance remain pending.
+
 # Texdillo Pad 0.3.5 — Detachable Diagnostics
 
 Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.

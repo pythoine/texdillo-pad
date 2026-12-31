@@ -19,10 +19,10 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 class Corrective024Tests(unittest.TestCase):
     def test_version_identity(self):
-        self.assertIn('APP_VERSION = "0.3.5"', (PKG / "__init__.py").read_text(encoding="utf-8"))
+        self.assertIn('APP_VERSION = "0.3.6"', (PKG / "__init__.py").read_text(encoding="utf-8"))
         component = json.loads((ROOT / "suite-pythoine-component.json").read_text(encoding="utf-8"))
-        self.assertEqual(component["version"], "0.3.5")
-        self.assertIn("Current release: **0.3.5**", README)
+        self.assertEqual(component["version"], "0.3.6")
+        self.assertIn("Current release: **0.3.6**", README)
 
     def test_diagnostics_is_detached(self):
         for token in ("diagnostics_dock", "_request_diagnostics_visibility", "_probe_diagnostics_layout_settle"):

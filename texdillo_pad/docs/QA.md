@@ -1,10 +1,10 @@
-# Texdillo Pad 0.3.5 QA checklist
+# Texdillo Pad 0.3.6 QA checklist
 
 ## Source/static development gate
 
-`bash texdillo_pad/qa/static-qa.sh` verifies source identity/layout, supported formats, safety flags, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the full test suite that is runnable on the current host. On a host without PyQt6, Qt tests may be reported as skipped; such a run is **not canonical 0.3.5 release acceptance**.
+`bash texdillo_pad/qa/static-qa.sh` verifies source identity/layout, supported formats, safety flags, packaging decoupling, source-manifest integrity, generated-file cleanliness, Python syntax and the full test suite that is runnable on the current host. On a host without PyQt6, Qt tests may be reported as skipped; such a run is **not canonical 0.3.6 release acceptance**.
 
-## Canonical 0.3.5 release validation
+## Canonical 0.3.6 release validation
 
 Canonical acceptance must run on a host with `PyQt6>=6.8,<6.12`, QtPdf/QtPdfWidgets and QtPrintSupport available:
 
@@ -125,3 +125,10 @@ Console above one compact footer: Diagnostics, build status, Copy Log and Close.
 ## 0.3.5 detachable Diagnostics
 
 Embedded is the default, initially hidden. Detach and Attach switch between a permanent splitter child and a lazily created independent window, using the same build record and F4 QAction. Closing hides the current presentation; reopening retains session presentation, embedded height and detached geometry. Both surfaces use the original palette and compact footer. No saved preference, PDF lifecycle or compiler change. Native stacking, shortcut delivery and stress acceptance pending.
+
+## 0.3.6 usability corrective — native acceptance
+
+- On a clean Windows host without TeX, launch and edit normally. Confirm the missing-tool button, engine status, preflight on F5 and no automatic failure loop. Choose Install TeX Tools, complete native MiKTeX setup, refresh, and confirm actual PDF compilation without relaunch. If WinGet/installation fails, verify official guide and retry remain available. Check partial installations and MiKTeX Console management.
+- On a Fedora/Debian-family desktop, check supported native package-manager route, cancel approval without any process launch, polkit authentication, installer failure feedback, automatic refresh, and real compilation. Do not remove system TeX software solely for testing; use a disposable VM.
+- Select AppMenu Only and Ribbon from their actual controls. Restart in each mode. Confirm F4/F5/F1 and editor shortcuts, local menu hiding, and native KDE global menu integration when available.
+- Verify engine selection is not rewritten, original PDFs/Print/Export stay unchanged, bibliography tool errors remain explicit, and the original Diagnostics/PDF stress acceptance remains outstanding.

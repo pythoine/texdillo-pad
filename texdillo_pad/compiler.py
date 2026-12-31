@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import hashlib
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -15,6 +14,7 @@ from texdillo_pad.build_warnings import assess_final_log, log_identity, CLEAR, I
 from texdillo_pad.compile_coordinator import CompileRequest
 from texdillo_pad.compiler_log import BoundedCompilerLog
 from texdillo_pad.file_io import encode_source_text
+from texdillo_pad.host_dependencies import find_tools, runtime_path
 
 
 ENGINE_NAMES = ("pdflatex", "xelatex", "lualatex")
@@ -60,16 +60,11 @@ class LatexCompiler(QObject):
 
     @staticmethod
     def available_engines() -> dict[str, str]:
-        return {name: path for name in ENGINE_NAMES if (path := shutil.which(name))}
+        return find_tools(ENGINE_NAMES)
 
     @staticmethod
     def available_bibliography_tools() -> dict[str, str]:
-        result = {}
-        for name in ("biber", "bibtex"):
-            path = shutil.which(name)
-            if path:
-                result[name] = path
-        return result
+        return find_tools(("biber", "bibtex"))
 
     def is_running(self) -> bool:
         return self._busy or self.process.state() != QProcess.ProcessState.NotRunning
@@ -162,6 +157,7 @@ class LatexCompiler(QObject):
 
     def _environment(self) -> QProcessEnvironment:
         env = QProcessEnvironment.systemEnvironment()
+        env.insert("PATH", runtime_path())
         source = str(self._source_dir or Path.cwd())
         for key in ("TEXINPUTS", "BIBINPUTS", "BSTINPUTS"):
             previous = env.value(key)

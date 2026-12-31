@@ -43,7 +43,7 @@ public_readme = text(root / "README.md")
 launcher = text(root / "main.py")
 
 # Identity and root contract.
-need('APP_VERSION = "0.3.5"' in init, "version identity mismatch")
+need('APP_VERSION = "0.3.6"' in init, "version identity mismatch")
 need('APP_ID = "texdillo-pad"' in init, "component/app ID mismatch")
 need('PYTHON_PACKAGE = "texdillo_pad"' in init, "Python package identity mismatch")
 need('RUNTIME_ID = "texdillopad"' in init, "stable runtime identity mismatch")
@@ -76,7 +76,7 @@ version_probe = subprocess.run(
     env={**__import__("os").environ, "PYTHONDONTWRITEBYTECODE": "1"},
 )
 need(version_probe.returncode == 0, f"dependency-free version probe failed: {version_probe.stderr.strip()}")
-need(version_probe.stdout == "Texdillo Pad 0.3.5\n", f"dependency-free version output mismatch: {version_probe.stdout!r}")
+need(version_probe.stdout == "Texdillo Pad 0.3.6\n", f"dependency-free version output mismatch: {version_probe.stdout!r}")
 need(version_probe.stderr == "", f"dependency-free version probe wrote stderr: {version_probe.stderr!r}")
 need("QKeySequence" in app.split("from PyQt6.QtGui import", 1)[1].split("\n", 1)[0], "QKeySequence startup fix regressed")
 need("QPdfDocument" in preview and "QPdfView" in preview, "Qt PDF preview dependency missing")
@@ -355,6 +355,21 @@ need("inspect_bibliography" in compiler and "assess_final_log" in compiler,
 need("successful_build_label" in main_window and "warning_for(request)" in main_window,
      "WP02 request-owned warning presentation missing")
 
+# 0.3.6 usability corrective.
+host_dependencies = text(pkg / "host_dependencies.py")
+dependency_dialog = text(pkg / "dependency_dialog.py")
+for term in ("bar.setVisible(not ribbon_visible or bar.isNativeMenuBar())",
+             "self.addAction(action)", "self.runtime_dependencies_action",
+             "def request_manual_compile", "def refresh_runtime_dependencies"):
+    need(term in main_window, f"0.3.6 usability contract missing: {term}")
+need("find_tools(ENGINE_NAMES)" in compiler and 'env.insert("PATH", runtime_path())' in compiler,
+     "compiler and dependency inventory must share host executable discovery")
+need("MiKTeX.MiKTeX" in host_dependencies and "pkexec" in host_dependencies,
+     "native host dependency installation routes missing")
+need("confirm_message" in dependency_dialog and "-no-shell-escape" in dependency_dialog,
+     "explicit install approval/private compile verification missing")
+need((pkg / "docs/CORRECTIVE_0.3.6.md").is_file(), "0.3.6 corrective record missing")
+
 # Source runtime dependencies only.
 runtime_req = pkg / "requirements.txt"
 need(runtime_req.is_file(), "missing runtime requirements")
@@ -370,7 +385,7 @@ if cm_path.is_file():
     expected = {
         "id": "texdillo-pad",
         "name": "Texdillo Pad",
-        "version": "0.3.5",
+        "version": "0.3.6",
         "component_kind": "editor",
         "extensions": [".tex", ".sty", ".cls", ".bib"],
         "portable_command": ["main.py"],

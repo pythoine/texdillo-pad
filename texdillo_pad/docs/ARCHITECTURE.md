@@ -1,6 +1,6 @@
-# Texdillo Pad architecture — 0.3.5
+# Texdillo Pad architecture — 0.3.6
 
-## Current responsibilities (0.3.5)
+## Current responsibilities (0.3.6)
 
 `app.py` composes the main window, shared QActions, Ribbon/AppMenu, editor, preview, Diagnostics and application lifecycle. Existing window methods delegate to stateless controller functions receiving the originating window explicitly; the window retains the existing document, Library and preference state. No new state stores or mixins are introduced.
 
@@ -11,6 +11,7 @@
 | `library_widgets.py` | Compact/full Library and custom-command widgets. |
 | `help_dialogs.py` | Documentation routing, About, live shortcut inventory and search. |
 | `dialog_helpers.py` | Shared plain-text messages and confirmation dialogs. |
+| `host_dependencies.py`, `dependency_dialog.py` | Side-effect-free host executable/installer-plan discovery; explicitly approved native installation and asynchronous minimal tool verification. |
 | `compiler_log.py` | Running-length, 256,000-character bounded log with the existing truncation notice. |
 | `compile_coordinator.py`, `compiler.py`, `bibliography.py` | Request ownership and scheduling, process pipeline and bibliography requirements. |
 | `pdf_preview.py`, `build_cleanup.py` | Resident PDF view, candidate/retirement lifecycle and protected preview storage/leases. |

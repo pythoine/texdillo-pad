@@ -10,10 +10,12 @@ from pathlib import Path
 from PyQt6.QtCore import QEvent, QSignalBlocker, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QIcon, QKeySequence, QPainter, QPalette, QPixmap, QTextCursor, QTextDocument
 from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
-from PyQt6.QtWidgets import QApplication, QComboBox, QDialog, QDockWidget, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSplitter, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QComboBox, QDialog, QDockWidget, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStyle, QSplitter, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 from texdillo_pad import APP_NAME, APP_VERSION, ORGANIZATION_NAME
 from texdillo_pad.code_editor import CodeEditor
 from texdillo_pad.compiler import ENGINE_NAMES, LatexCompiler
+from texdillo_pad.host_dependencies import TOOL_NAMES, TOOL_LABELS, find_tools
+from texdillo_pad.dependency_dialog import RuntimeDependenciesDialog
 from texdillo_pad.build_warnings import successful_build_label
 from texdillo_pad.compile_coordinator import CompileCoordinator, RequestKind
 from texdillo_pad.build_cleanup import PreviewStore
@@ -186,6 +188,8 @@ class TexdilloPadWindow(QMainWindow):
         self._command_library_sidebar_shortcut_hidden = False
         self.shortcuts_dialog: QDialog | None = None
         self.about_dialog: QDialog | None = None
+        self._runtime_dialog: RuntimeDependenciesDialog | None = None
+        self._runtime_tools: dict[str, str] = {}
         self._restore_command_library_preferences()
         self.resize(1120, 760)
         self.setMinimumSize(760, 520)
@@ -217,6 +221,7 @@ class TexdilloPadWindow(QMainWindow):
         self._build_ui()
         self._build_menus()
         self._build_ribbon()
+        self.refresh_runtime_dependencies(resume=False)
         self._apply_preferences()
         self._new_document(mark_modified=False)
         if initial_file:
@@ -299,6 +304,10 @@ class TexdilloPadWindow(QMainWindow):
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
         action.triggered.connect(callback)
+        # Shortcuts remain window-associated even when both original menu and
+        # a Ribbon tab containing the button are hidden.
+        if shortcut:
+            self.addAction(action)
         action.setProperty("texdillopad_glyph", glyph)
         return action
 
@@ -353,11 +362,12 @@ class TexdilloPadWindow(QMainWindow):
         self.duplicate_action = self._action("Duplicate Line / Selection", self.editor_duplicate, "Ctrl+D", glyph="D+")
         self.comment_action = self._action("Toggle Comment", self.editor_toggle_comment, "Ctrl+/", glyph="%")
 
-        self.quick_compile_action = self._action("Compile", lambda: self.compile_document(full=False, force=True), "F5", glyph="▶")
-        self.full_compile_action = self._action("Full Build", lambda: self.compile_document(full=True, force=True), "Ctrl+F5", glyph="B")
+        self.quick_compile_action = self._action("Compile", lambda: self.request_manual_compile(full=False), "F5", glyph="▶")
+        self.full_compile_action = self._action("Full Build", lambda: self.request_manual_compile(full=True), "Ctrl+F5", glyph="B")
         self.stop_compile_action = self._action("Stop Compile", self.stop_compile, "Shift+F5", glyph="■")
         self.show_diagnostics_action = self._action("Diagnostics", self.toggle_diagnostics, "F4", checkable=True, glyph="!")
         self.live_preview_action = self._action("Live Preview", self.toggle_live_preview, checkable=True, glyph="LIVE")
+        self.runtime_dependencies_action = self._action("Runtime Dependencies…", self.show_runtime_dependencies, glyph="TeX")
 
         # 0.1.1: AppMenu-only mode must retain full compiler-engine control.
         self.engine_action_group = QActionGroup(self)
@@ -617,6 +627,10 @@ class TexdilloPadWindow(QMainWindow):
         self.page_label = QLabel("Page: —", status)
         self.zoom_label = QLabel("Zoom: —", status)
         status.addWidget(self.path_label, 1)
+        self.runtime_button = QPushButton("Install TeX Tools…", status)
+        self.runtime_button.clicked.connect(self.show_runtime_dependencies)
+        self.runtime_button.hide()
+        status.addPermanentWidget(self.runtime_button)
         status.addPermanentWidget(self.compile_label)
         status.addPermanentWidget(self.counter_label)
         status.addPermanentWidget(self.encoding_label)
@@ -665,7 +679,7 @@ class TexdilloPadWindow(QMainWindow):
         for engine in ENGINE_NAMES:
             self.engine_menu.addAction(self.engine_actions[engine])
         self.build_menu.addSeparator()
-        add_grouped(self.build_menu, "Build", self.show_diagnostics_action)
+        add_grouped(self.build_menu, "Build", self.show_diagnostics_action, self.runtime_dependencies_action)
 
         # Insert — semantic submenus keep the large insertion catalogue readable.
         self.insert_menu = bar.addMenu("&Insert")
@@ -729,7 +743,7 @@ class TexdilloPadWindow(QMainWindow):
 
         # Help — local help first, external support links second, About last.
         self.help_menu = bar.addMenu("&Help")
-        add_grouped(self.help_menu, "Help", self.documentation_action, self.shortcuts_action)
+        add_grouped(self.help_menu, "Help", self.documentation_action, self.shortcuts_action, self.runtime_dependencies_action)
         self.help_menu.addSeparator()
         add_grouped(self.help_menu, "Help", self.github_action, self.issue_action)
         self.help_menu.addSeparator()
@@ -871,6 +885,7 @@ class TexdilloPadWindow(QMainWindow):
         button(grid, self.find_action, 0, 0); button(grid, self.replace_action, 1, 0); button(grid, self.replace_all_action, 0, 1); button(grid, self.goto_action, 0, 2); button(grid, self.comment_action, 1, 1); button(grid, self.duplicate_action, 0, 2)
         grid = new_group(home, "Build")
         button(grid, self.quick_compile_action, 0, 0); button(grid, self.full_compile_action, 0, 1); button(grid, self.stop_compile_action, 1, 0); button(grid, self.show_diagnostics_action, 1, 1)
+        button(grid, self.runtime_dependencies_action, 0, 2)
 
         insert_page = new_page("Insert")
         grid = new_group(insert_page, "Structure")
@@ -906,6 +921,7 @@ class TexdilloPadWindow(QMainWindow):
         help_page = new_page("Help")
         grid = new_group(help_page, "Help")
         button(grid, self.documentation_action, 0, 0); button(grid, self.shortcuts_action, 1, 0); button(grid, self.about_action, 0, 1)
+        button(grid, self.runtime_dependencies_action, 0, 2)
         grid = new_group(help_page, "GitHub")
         button(grid, self.github_action, 0, 0); button(grid, self.issue_action, 1, 0)
 
@@ -999,12 +1015,21 @@ class TexdilloPadWindow(QMainWindow):
             self.ribbon.setVisible(ribbon_visible)
             if ribbon_visible:
                 QTimer.singleShot(0, self._update_ribbon_height)
-        # The native application menu remains available in both modes, including
-        # when exported by desktops such as KDE Plasma's global menu.
-        self.menuBar().setVisible(True)
-        self.menuBar().setEnabled(True)
+        self._sync_menu_surface()
         if save:
             self._save_preferences()
+
+    def _sync_menu_surface(self) -> None:
+        # Qt reports whether the menu is exported to a native/global menu.
+        # Hide only the local bar; never disable or force non-native menus.
+        bar = self.menuBar()
+        ribbon_visible = self.preferences.get("toolbar_mode") == "ribbon"
+        bar.setVisible(not ribbon_visible or bar.isNativeMenuBar())
+        bar.setEnabled(True)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        QTimer.singleShot(0, self._sync_menu_surface)
 
     # ---------- Document lifecycle ----------
     def _new_document(self, *, mark_modified: bool = True) -> None:
@@ -1397,6 +1422,70 @@ class TexdilloPadWindow(QMainWindow):
             self.editor.setFocus()
 
     # ---------- Build / live preview ----------
+    def refresh_runtime_dependencies(self, *, resume: bool = True) -> None:
+        selected = self.preferences.get("engine", "pdflatex")
+        was_found = selected in self._runtime_tools
+        self._runtime_tools = find_tools()
+        warning = self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning)
+        for engine, action in self.engine_actions.items():
+            path = self._runtime_tools.get(engine)
+            label = TOOL_LABELS[engine]
+            action.setText(label if path else f"{label} (not installed)")
+            action.setToolTip(path or "Not installed — open Runtime Dependencies to install.")
+            action.setIcon(QIcon() if path else warning)
+            index = self.engine_combo.findText(engine)
+            if index >= 0:
+                self.engine_combo.setItemIcon(index, QIcon() if path else warning)
+                self.engine_combo.setItemData(index, path or "Not installed", Qt.ItemDataRole.ToolTipRole)
+        self._update_runtime_indicator()
+        if resume and not was_found and selected in self._runtime_tools:
+            self._schedule_live_preview(force=True)
+
+    def _update_runtime_indicator(self) -> None:
+        missing = [TOOL_LABELS[name] for name in TOOL_NAMES if name not in self._runtime_tools]
+        selected = self.preferences.get("engine", "pdflatex")
+        self.runtime_button.setVisible(bool(missing))
+        self.runtime_button.setText("Install TeX Tools…" if selected not in self._runtime_tools else "Missing TeX Tools…")
+        self.runtime_button.setToolTip("Missing: " + ", ".join(missing) if missing else "")
+        path = self._runtime_tools.get(selected)
+        self.engine_combo.setToolTip(path or "Selected TeX engine is not installed. Open Runtime Dependencies.")
+
+    @staticmethod
+    def _runtime_setup_busy() -> bool:
+        return any(w._runtime_dialog is not None and w._runtime_dialog.busy for w in OPEN_WINDOWS)
+
+    @staticmethod
+    def _can_install_runtime() -> bool:
+        return not any(w.compiler.is_running() or w.compile_state.active is not None
+                       or w.compile_state.pending is not None
+                       for w in OPEN_WINDOWS if not w._closing)
+
+    def _runtime_setup_changed(self, busy: bool) -> None:
+        for window in tuple(OPEN_WINDOWS):
+            if window._closing:
+                continue
+            if busy:
+                window.live_timer.stop()
+            else:
+                window.refresh_runtime_dependencies()
+                window._schedule_live_preview(force=True)
+
+    def _runtime_refreshed(self) -> None:
+        for window in tuple(OPEN_WINDOWS):
+            if not window._closing:
+                window.refresh_runtime_dependencies()
+
+    def show_runtime_dependencies(self) -> None:
+        if self._runtime_dialog is None:
+            self._runtime_dialog = RuntimeDependenciesDialog(self, can_install=self._can_install_runtime)
+            self._runtime_dialog.refreshed.connect(self._runtime_refreshed)
+            self._runtime_dialog.busy_changed.connect(self._runtime_setup_changed)
+        if not self._runtime_dialog.busy:
+            self._runtime_dialog.refresh()
+        self._runtime_dialog.show()
+        self._runtime_dialog.raise_()
+        self._runtime_dialog.activateWindow()
+
     def _engine_changed(self, engine: str) -> None:
         self.set_engine(engine)
 
@@ -1418,6 +1507,7 @@ class TexdilloPadWindow(QMainWindow):
                 self.engine_combo.setCurrentIndex(index)
             del blocker
 
+        self._update_runtime_indicator()
         if save and changed:
             self._save_preferences()
         if schedule and changed:
@@ -1428,11 +1518,15 @@ class TexdilloPadWindow(QMainWindow):
             return
         if self.file_path and self.file_path.suffix.lower() != ".tex":
             return
+        if self.preferences.get("engine", "pdflatex") not in self._runtime_tools or self._runtime_setup_busy():
+            return
         self.live_timer.start(150 if force else int(self.preferences.get("live_delay_ms", 850)))
 
     def _live_allowed(self) -> bool:
         return (not self._closing and not self._loading and self.live_preview_action.isChecked()
-                and self.preferences.get("view_mode") != "source" and self._is_compilable())
+                and self.preferences.get("view_mode") != "source" and self._is_compilable()
+                and self.preferences.get("engine", "pdflatex") in self._runtime_tools
+                and not self._runtime_setup_busy())
 
     def _is_compilable(self) -> bool:
         return self.file_path is None or self.file_path.suffix.lower() == ".tex"
@@ -1468,6 +1562,14 @@ class TexdilloPadWindow(QMainWindow):
         if self._live_allowed():
             self.compile_document(full=False, force=False)
 
+    def request_manual_compile(self, *, full: bool) -> None:
+        if self._is_compilable() and not self._closing and not self._runtime_setup_busy():
+            self.refresh_runtime_dependencies(resume=False)
+            if self.preferences.get("engine", "pdflatex") not in self._runtime_tools:
+                self.show_runtime_dependencies()
+                return
+        self.compile_document(full=full, force=True)
+
     def compile_document(self, *, full: bool, force: bool) -> None:
         if self._closing:
             return
@@ -1475,6 +1577,10 @@ class TexdilloPadWindow(QMainWindow):
             if force:
                 show_message(self, QMessageBox.Icon.Information, "Compile", "Only .tex documents can be compiled. .sty, .cls and .bib files remain editable source files.")
             return
+        if self._runtime_setup_busy():
+            return
+        if force:
+            self.refresh_runtime_dependencies(resume=False)
         kind = RequestKind.FULL if full else RequestKind.COMPILE if force else RequestKind.LIVE
         if kind == RequestKind.LIVE and not self._live_allowed():
             return
@@ -1966,6 +2072,8 @@ class TexdilloPadWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802
         if self._closing:
             event.accept(); return
+        if self._runtime_dialog is not None and self._runtime_dialog.busy:
+            event.ignore(); return
         if not self._maybe_save_changes():
             event.ignore(); return
         # Preserve settings before marking the window as closing.

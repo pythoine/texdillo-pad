@@ -46,7 +46,7 @@ class InterfaceContractTests(unittest.TestCase):
         self.assertIn('self.ribbon_toolbar_action', APP)
         self.assertIn('self.appmenu_only_action', APP)
         self.assertIn('self.ribbon.setVisible(ribbon_visible)', APP)
-        self.assertIn('self.menuBar().setVisible(True)', APP)
+        self.assertIn('bar.setVisible(not ribbon_visible or bar.isNativeMenuBar())', APP)
 
     def test_appmenu_is_grouped_without_new_top_level_menus(self):
         for term in (
